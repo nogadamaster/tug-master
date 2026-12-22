@@ -2583,6 +2583,54 @@ const sky=new T.Mesh(new T.SphereGeometry(3100,32,16),new T.ShaderMaterial({side
  }
  }
 
+﻿function mountPanel(dash,id,board,devices){
+ const file={asd:'twin_asd',singleAsd:'single_asd',single:'single_screw',twin:'twin_screw_onehand'}[id];
+ const still=()=>dash.parent===cabin&&devices===panelDevices();
+
+ const rig=new T.Group(),nodes={},axis=new T.Vector3();
+ let ready=false;
+ devices.push(()=>{
+ if(!ready)return;
+ const roll=(key,i)=>{nodes[key].rotation.y=-(s.target[i]+pi);nodes[key+'_Throttle'].rotation.x=-s.power[i]*.43};
+ if(id==='asd'){roll('ASD_Port',0);roll('ASD_Starboard',1)}
+ else if(id==='singleAsd'){roll('ASD_Main',0);nodes.BowThruster.rotation.z=-s.power[1]*.44}
+ else{nodes.Wheel.quaternion.setFromAxisAngle(axis,-s.rudder*4);
+ if(id==='single')nodes.Throttle.rotation.x=-s.power[0]*.49;
+ else{nodes.Throttle_Port.rotation.x=-s.power[0]*.5585;nodes.Throttle_Starboard.rotation.x=-s.power[1]*.5585}}
+ });
+ async function load(){
+ const r=await fetch('panel-'+file+'.glb');if(!r.ok)throw Error(r.status);
+ const b=await r.arrayBuffer();if(!still())return;
+ const dv=new DataView(b),len=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,len))),base=28+len;
+ function attr(i){const a=j.accessors[i],v=j.bufferViews[a.bufferView],C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType],k={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type];if(v.byteStride)throw Error('stride');return new T.BufferAttribute(new C(b,base+(v.byteOffset||0)+(a.byteOffset||0),a.count*k),k,!!a.normalized)}
+ const mats=await Promise.all(j.materials.map(async m=>{
+ const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1],mat=new T.MeshBasicMaterial({toneMapped:false});mat.color.setRGB(...c.slice(0,3));
+ if(p.baseColorTexture){let im=j.images[j.textures[p.baseColorTexture.index].source],v=j.bufferViews[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(b,base+v.byteOffset,v.byteLength)],{type:im.mimeType}));
+ try{const img=new Image();img.src=url;await img.decode();mat.map=new T.Texture(img);mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;mat.map.needsUpdate=true}finally{URL.revokeObjectURL(url)}}
+ return mat}));
+ if(!still())return;
+ function build(i){
+ const n=j.nodes[i],g=new T.Group();nodes[n.name]=g;g.name=n.name;
+ if(n.translation)g.position.fromArray(n.translation);if(n.rotation)g.quaternion.fromArray(n.rotation);if(n.scale)g.scale.fromArray(n.scale);
+ if(n.mesh!=null&&!['Display','Radar'].includes(n.name))for(const p of j.meshes[n.mesh].primitives){
+ const geo=new T.BufferGeometry();geo.setAttribute('position',attr(p.attributes.POSITION));if(p.attributes.TEXCOORD_0!=null)geo.setAttribute('uv',attr(p.attributes.TEXCOORD_0));geo.setIndex(attr(p.indices));g.add(new T.Mesh(geo,mats[p.material??0]))}
+ for(const k of n.children||[])g.add(build(k));return g}
+ for(const k of j.scenes[j.scene||0].nodes)rig.add(build(k));
+ const mech=id==='single'||id==='twin',twin=id==='twin';
+ axis.set(0,twin?.40391:0,twin?.9148:1).normalize();
+ const scale=twin?.79:mech?1.21:1.87;
+ rig.scale.setScalar(scale);rig.position.set(0,(twin?.077:mech?.055:.18)-scale*({asd:.634,singleAsd:.743,single:.771,twin:.981}[id]),mech?-.39:-.095);
+ for(const a of dash.children)if(a!==board)a.visible=false;
+ dash.add(rig);
+ if(!mech){const single=id==='singleAsd';board.position.set(0,rig.position.y+scale*(single?.607:.533),-.095-scale*(single?.135:.119));board.rotation.x=single?-.73:-.53;board.scale.set(.83,single?1.03:.88,1)}
+ else{board.position.set(0,.168,-.43);board.scale.setScalar(.79)}
+ ready=true;dash.userData.panel=id;
+ }
+ load().catch(e=>console.warn('Panel fallback',id,e.message))
+}
+function panelDevices(){return devices}
+
+
  function assemble(p,id,aspect){
  disposeTree(cabin);devices=[];lastPaint=-Infinity;
  const finishes={
@@ -2797,7 +2845,8 @@ const sky=new T.Mesh(new T.SphereGeometry(3100,32,16),new T.ShaderMaterial({side
  devices.push(()=>{l.rotation.x=-s.power[i]*consoleView.engineTilt;l.position.z=.19-s.power[i]*.012})
  }
  }
- }
+  mountPanel(dash,id,board,devices);
+}
  // Only stationary surfaces are combined. Moving grips, wheel and canvas keep their own transforms.
  function batchStatic(parent){
  const batches=new Map();
