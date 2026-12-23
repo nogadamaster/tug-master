@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="id" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TUG MASTER · Statistik Indonesia 4.2.6</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --accent: #0EA5E9;
+    --green: #16A34A;
+    --amber: #D97706;
+    --red: #DC2626;
+    --bar-bg: rgba(17, 18, 20, .08);
+    --radius-card: 20px;
+    --radius-item: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --accent: #38BDF8;
+      --green: #4ADE80;
+      --amber: #FBBF24;
+      --red: #F87171;
+      --bar-bg: rgba(255, 255, 255, .10);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px 2px;
+  }
+  .title-block h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .title-block .sub {
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: var(--quiet);
+  }
+  .refresh-btn {
+    appearance: none;
+    border: 0;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .refresh-btn:active { transform: scale(.97); }
+  svg.glyph { width: 17px; height: 17px; flex-shrink: 0; }
+
+  /* Hero card with backdrop */
+  .hero {
+    background: #14181F url(_platform/backdrops/e4.jpg) center / cover;
+    color: #FFFFFF;
+    border-radius: var(--radius-card);
+    padding: 20px 20px 18px;
+    overflow: hidden;
+  }
+  .hero-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, .74);
+  }
+  .hero-num {
+    margin-top: 4px;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .hero-num span {
+    font-size: 20px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .72);
+    margin-left: 4px;
+  }
+  .hero-meta {
+    text-align: right;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, .78);
+    line-height: 1.45;
+  }
+  .hero-grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .hero-kpi {
+    background: rgba(255, 255, 255, .12);
+    border-radius: var(--radius-item);
+    padding: 12px 12px 11px;
+  }
+  .hero-kpi .k {
+    font-size: 12px;
+    color: rgba(255, 255, 255, .74);
+  }
+  .hero-kpi .v {
+    margin-top: 4px;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .hero-actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #111214;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+  .hero-link.secondary {
+    background: rgba(255, 255, 255, .16);
+    color: #FFFFFF;
+  }
+  .hero-link:active { transform: scale(.97); }
+
+  /* Two-column on wide screens */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 720px) {
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px 18px 16px;
+    min-width: 0;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h2 .hint {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+
+  .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .bar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .bar-head .name {
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar-head .stat {
+    color: var(--quiet);
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+  .bar-track {
+    height: 8px;
+    background: var(--bar-bg);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 200ms ease-out;
+  }
+  .bar-fill.green { background: var(--green); }
+  .bar-fill.amber { background: var(--amber); }
+
+  /* Donut chart layout */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .donut-svg-box {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    flex-shrink: 0;
+    margin: 0 auto;
+  }
+  .donut-svg-box svg {
+    width: 148px;
+    height: 148px;
+    transform: rotate(-90deg);
+  }
+  .donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+  }
+  .donut-center .big {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .donut-center .lbl {
+    font-size: 11.5px;
+    color: var(--quiet);
+    margin-top: 2px;
+  }
+  .donut-legend {
+    flex: 1 1 170px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .legend-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .legend-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .legend-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .legend-val {
+    font-size: 12.5px;
+    color: var(--quiet);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .stacked-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 2px;
+    margin-bottom: 12px;
+  }
+  .stacked-seg { height: 100%; }
+
+  .stage-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stage-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: var(--radius-item);
+    font-size: 13.5px;
+  }
+  .stage-row.head {
+    min-height: 26px;
+    padding: 0 8px 4px;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .stage-row:not(.head):nth-child(even) {
+    background: var(--fill);
+  }
+  .stage-name {
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stage-name .num {
+    color: var(--quiet);
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  .col-num {
+    text-align: right;
+    min-width: 44px;
+    font-weight: 600;
+  }
+  .col-num.muted { color: var(--quiet); font-weight: 500; }
+
+  .kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .kv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .kv-row .k {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .kv-row .v {
+    color: var(--quiet);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .event-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--fill);
+    border-radius: var(--radius-item);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .event-main { min-width: 0; }
+  .event-title {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--accent);
+  }
+  .dot.start { background: var(--amber); }
+  .dot.clear { background: var(--green); }
+  .event-sub {
+    margin-top: 2px;
+    color: var(--quiet);
+    font-size: 12px;
+  }
+  .event-time {
+    color: var(--quiet);
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .empty {
+    padding: 20px 10px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+  .footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--faint);
+    padding-top: 2px;
+  }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spinning { animation: spin 0.8s linear infinite; }
+  button.refresh-btn:disabled { opacity: 0.65; cursor: wait; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title-block">
+      <h1>Statistik Indonesia 4.2.6</h1>
+      <div class="sub" id="updated-line">Data langsung · tekan Segarkan untuk memperbarui</div>
+    </div>
+    <button class="refresh-btn" id="refresh-btn" type="button" onclick="fetchLive()" style="border:none;cursor:pointer;font-family:inherit;">
+      <svg class="glyph" id="refresh-icon" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+      <span id="refresh-label">Segarkan</span>
+    </button>
+  </div>
+
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">Total pemain unik</div>
+        <div class="hero-num" id="kpi-players">0<span> pemain</span></div>
+      </div>
+      <div class="hero-meta" id="hero-meta">
+        Belum ada data tercatat<br>Menunggu pemain baru
+      </div>
+    </div>
+    <div class="hero-grid">
+      <div class="hero-kpi">
+        <div class="k">Kunjungan</div>
+        <div class="v" id="kpi-visits">0</div>
+      </div>
+      <div class="hero-kpi">
+        <div class="k">Mulai misi</div>
+        <div class="v" id="kpi-starts">0</div>
+      </div>
+      <div class="hero-kpi">
+        <div class="k">Selesai</div>
+        <div class="v" id="kpi-clears">0</div>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-link" href="https://nogadamaster.github.io/tug-master/indonesia426/" target="_blank" rel="noopener">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-link"></use></svg>
+        Mainkan Demo Indonesia
+      </a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Perangkat &amp; Browser <span class="hint">Warna per jenis</span></h2>
+    <div id="device-chart-box"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Penggunaan Kapal <span class="hint">Berdasarkan mulai</span></h2>
+      <div id="vessels-box" class="bar-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Bahasa &amp; FPS <span class="hint" id="fps-hint">Kunjungan &amp; selesai</span></h2>
+      <div id="lang-chart-box"></div>
+      <div id="device-summary" class="kv-list" style="margin-top:12px;"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Status Misi <span class="hint">Tahap 1–10</span></h2>
+    <div id="stages-box" class="stage-list"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Kelas Perangkat <span class="hint">Estimasi lebar layar</span></h2>
+      <div id="tier-chart-box"></div>
+      <div id="screens-box" class="bar-list" style="margin-top:10px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>Detail Perangkat <span class="hint">Berdasarkan UA</span></h2>
+      <div id="os-box" class="kv-list"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Aktivitas Terbaru <span class="hint" id="events-hint">15 terakhir</span></h2>
+    <div id="events-box" class="event-list"></div>
+  </section>
+
+  <div class="footer-note">TUG MASTER indonesia426 · Data anonim · Pembaruan langsung</div>
+</div>
+
+<script>
+(function () {
+  var DEFAULT_DATA = {
+    updated_at: "2026-12-23 21:58 KST",
+    total_rows: 0,
+    totals: { visits: 0, unique_players: 0, starts: 0, clears: 0, avg_fps: null, avg_score: null },
+    vessels: {},
+    stages: [],
+    screens: [],
+    languages: [],
+    devices: [],
+    recent: []
+  };
+
+  var VESSEL_LABEL = {
+    asd: "Twin ASD",
+    singleAsd: "Single ASD",
+    single: "Single Screw",
+    twin: "Twin Screw"
+  };
+
+  var STAGE_DEFAULT_NAMES = [
+    "Fish auction", "Coastal berth", "Supply pier", "Bulk slip", "Ferry ramp",
+    "Cargo turn", "Narrow gate", "Crosswind dock", "Barge side", "Offshore storm"
+  ];
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem("stats_data");
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return DEFAULT_DATA;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    var s = String(iso);
+    var m = s.match(/(\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+    if (m) return m[1] + " " + m[2];
+    return s.slice(0, 16);
+  }
+
+  var STATS_URL = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats";
+
+  function renderStats(d) {
+  var t = d.totals || {};
+  document.getElementById("kpi-players").innerHTML = (t.unique_players || 0) + "<span> pemain</span>";
+  document.getElementById("kpi-visits").textContent = t.visits || 0;
+  document.getElementById("kpi-starts").textContent = t.starts || 0;
+  document.getElementById("kpi-clears").textContent = t.clears || 0;
+
+  var upd = d.updated_at || "baru saja";
+  document.getElementById("updated-line").textContent = "Diperbarui " + upd + " · Data langsung";
+
+  var metaLines = [];
+  metaLines.push("Total log " + (d.total_rows || 0));
+  if (t.clears && t.starts) {
+    metaLines.push("Tingkat selesai " + Math.round((t.clears / t.starts) * 100) + "%");
+  } else if (d.total_rows > 0) {
+    metaLines.push("Belum ada yang selesai");
+  } else {
+    metaLines.push("Menunggu data pertama");
+  }
+  document.getElementById("hero-meta").innerHTML = metaLines.join("<br>");
+
+  var VESSEL_COLOR = {
+    asd: "#0EA5E9",
+    singleAsd: "#F87171",
+    single: "#F59E0B",
+    twin: "#10B981"
+  };
+
+  var DEVICE_COLOR_MAP = {
+    "Android · Chrome": "#22C55E",
+    "Android · WebView": "#16A34A",
+    "Android · Samsung": "#14B8A6",
+    "Android · Firefox": "#F97316",
+    "iPhone · Safari": "#0EA5E9",
+    "iPad · Safari": "#3B82F6",
+    "Windows · Chrome": "#8B5CF6",
+    "Windows · Edge": "#6366F1",
+    "Mac · Safari": "#EC4899",
+    "Mac · Chrome": "#F43F5E"
+  };
+  var FALLBACK_COLORS = ["#6366F1", "#14B8A6", "#F97316", "#EAB308", "#A855F7", "#06B6D4"];
+  function deviceColor(label, idx) {
+    if (DEVICE_COLOR_MAP[label]) return DEVICE_COLOR_MAP[label];
+    if (/Android/i.test(label)) return "#22C55E";
+    if (/iPhone|iPad|iOS/i.test(label)) return "#0EA5E9";
+    if (/Windows/i.test(label)) return "#8B5CF6";
+    if (/Mac/i.test(label)) return "#EC4899";
+    return FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+  }
+  var LANG_COLORS = ["#0EA5E9", "#22C55E", "#F59E0B", "#8B5CF6", "#EC4899", "#14B8A6"];
+
+  // Device donut chart
+  var dcBox = document.getElementById("device-chart-box");
+  var devList = d.devices || [];
+  var devTotal = devList.reduce(function (acc, it) { return acc + (it.count || 0); }, 0);
+  if (!devTotal) {
+    dcBox.innerHTML = '<div class="empty">Grafik donat perangkat akan muncul setelah ada kunjungan.</div>';
+  } else {
+    var R = 56, C = 2 * Math.PI * R;
+    var offset = 0;
+    var circles = devList.map(function (it, idx) {
+      var frac = it.count / devTotal;
+      var len = Math.max(2, frac * C - (devList.length > 1 ? 2.5 : 0));
+      var col = deviceColor(it.label, idx);
+      var el = '<circle cx="74" cy="74" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="22" ' +
+        'stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" stroke-linecap="butt"></circle>';
+      offset += frac * C;
+      return el;
+    }).join("");
+    var legend = devList.map(function (it, idx) {
+      var col = deviceColor(it.label, idx);
+      var pct = Math.round((it.count / devTotal) * 100);
+      return '<div class="legend-row">' +
+        '<div class="legend-head">' +
+          '<span class="legend-name"><span class="swatch" style="background:' + col + '"></span>' + esc(it.label) + '</span>' +
+          '<span class="legend-val">' + it.count + 'x (' + pct + '%)</span>' +
+        '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + col + '"></div></div>' +
+      '</div>';
+    }).join("");
+    dcBox.innerHTML = '<div class="donut-wrap">' +
+      '<div class="donut-svg-box">' +
+        '<svg viewBox="0 0 148 148" aria-label="Grafik donat distribusi perangkat">' +
+          '<circle cx="74" cy="74" r="' + R + '" fill="none" stroke="var(--bar-bg)" stroke-width="22"></circle>' +
+          circles +
+        '</svg>' +
+        '<div class="donut-center"><div class="big">' + devTotal + '</div><div class="lbl">kunjungan</div></div>' +
+      '</div>' +
+      '<div class="donut-legend">' + legend + '</div>' +
+    '</div>';
+  }
+
+  // Vessels
+  var vBox = document.getElementById("vessels-box");
+  var vMap = d.vessels || {};
+  var vKeys = ["asd", "singleAsd", "single", "twin"];
+  var vMax = 0;
+  vKeys.forEach(function (k) { if ((vMap[k] || 0) > vMax) vMax = vMap[k] || 0; });
+  if (vMax === 0) {
+    vBox.innerHTML = '<div class="empty">Statistik kapal akan muncul setelah ada permainan dimulai.</div>';
+  } else {
+    vBox.innerHTML = vKeys.map(function (k) {
+      var n = vMap[k] || 0;
+      var pct = Math.round((n / vMax) * 100);
+      var col = VESSEL_COLOR[k] || "var(--accent)";
+      return '<div class="bar-row">' +
+        '<div class="bar-head"><span class="name"><span class="swatch" style="display:inline-block;margin-right:7px;vertical-align:middle;background:' + col + '"></span>' + esc(VESSEL_LABEL[k] || k) + '</span><span class="stat">' + n + 'x</span></div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + col + '"></div></div>' +
+      '</div>';
+    }).join("");
+  }
+
+  // Language stacked bar + FPS summary
+  var lcBox = document.getElementById("lang-chart-box");
+  var langs = d.languages || [];
+  var langTotal = langs.reduce(function (acc, it) { return acc + (it.count || 0); }, 0);
+  if (langTotal > 0) {
+    lcBox.innerHTML = '<div class="stacked-bar">' + langs.slice(0, 6).map(function (it, idx) {
+      var w = ((it.count / langTotal) * 100).toFixed(1);
+      return '<div class="stacked-seg" style="width:' + w + '%;background:' + LANG_COLORS[idx % LANG_COLORS.length] + '"></div>';
+    }).join("") + '</div>';
+  }
+  var ds = document.getElementById("device-summary");
+  var rows = [];
+  rows.push({ k: "Rata-rata FPS (saat selesai)", v: t.avg_fps != null ? t.avg_fps.toFixed(1) + " fps" : "—" });
+  rows.push({ k: "Skor rata-rata", v: t.avg_score != null ? Math.round(t.avg_score) + " poin" : "—" });
+  if (langs.length) {
+    langs.slice(0, 4).forEach(function (it, idx) {
+      rows.push({ k: it.label, v: it.count + "x", col: LANG_COLORS[idx % LANG_COLORS.length] });
+    });
+  } else {
+    rows.push({ k: "Bahasa", v: "Menunggu data" });
+  }
+  ds.innerHTML = rows.map(function (r) {
+    var dot = r.col ? '<span class="swatch" style="display:inline-block;margin-right:7px;vertical-align:middle;background:' + r.col + '"></span>' : '';
+    return '<div class="kv-row"><span class="k">' + dot + esc(r.k) + '</span><span class="v">' + esc(r.v) + '</span></div>';
+  }).join("");
+
+  // Stages
+  var sBox = document.getElementById("stages-box");
+  var stList = d.stages || [];
+  if (!stList.length) {
+    sBox.innerHTML = '<div class="stage-row head"><span>Misi</span><span class="col-num">Mulai</span><span class="col-num">Selesai</span><span class="col-num">Skor/FPS</span></div>' +
+      '<div class="empty">Belum ada data misi. Data tahap 1–10 akan muncul otomatis di sini.</div>';
+  } else {
+    var html = '<div class="stage-row head"><span>Misi</span><span class="col-num">Mulai</span><span class="col-num">Selesai</span><span class="col-num">Skor/FPS</span></div>';
+    html += stList.map(function (s) {
+      var sf = [];
+      if (s.avg_score != null) sf.push(Math.round(s.avg_score) + " poin");
+      if (s.avg_fps != null) sf.push(Math.round(s.avg_fps) + "fps");
+      return '<div class="stage-row">' +
+        '<span class="stage-name"><span class="num">' + esc(s.stage) + '</span>' + esc(s.name || STAGE_DEFAULT_NAMES[s.stage - 1] || "") + '</span>' +
+        '<span class="col-num muted">' + (s.starts || 0) + '</span>' +
+        '<span class="col-num">' + (s.clears || 0) + '</span>' +
+        '<span class="col-num muted">' + (sf.length ? sf.join(" · ") : "—") + '</span>' +
+      '</div>';
+    }).join("");
+    sBox.innerHTML = html;
+  }
+
+  // Phone Spec Tier (estimated from viewport width)
+  var tcBox = document.getElementById("tier-chart-box");
+  var scBox = document.getElementById("screens-box");
+  var screens = d.screens || [];
+  if (!screens.length) {
+    tcBox.innerHTML = "";
+    scBox.innerHTML = '<div class="empty">Estimasi kelas perangkat akan muncul setelah ada kunjungan.</div>';
+  } else {
+    var tiers = [
+      { key: "high", label: "Tinggi", desc: "412px+ · PC", color: "#0EA5E9", count: 0 },
+      { key: "mid", label: "Menengah", desc: "380–411px", color: "#F59E0B", count: 0 },
+      { key: "low", label: "Rendah", desc: "< 380px", color: "#EF4444", count: 0 }
+    ];
+    screens.forEach(function (it) {
+      var m = String(it.label || "").match(/^(\d+)x(\d+)/);
+      var w = m ? parseInt(m[1], 10) : 0;
+      if (w >= 412) tiers[0].count += (it.count || 0);
+      else if (w >= 380) tiers[1].count += (it.count || 0);
+      else tiers[2].count += (it.count || 0);
+    });
+    var tTotal = tiers[0].count + tiers[1].count + tiers[2].count;
+    var tMax = Math.max(tiers[0].count, tiers[1].count, tiers[2].count, 1);
+
+    tcBox.innerHTML = '<div class="stacked-bar">' + tiers.map(function (tr) {
+      if (!tr.count) return "";
+      var wPct = ((tr.count / tTotal) * 100).toFixed(1);
+      return '<div class="stacked-seg" style="width:' + wPct + '%;background:' + tr.color + '"></div>';
+    }).join("") + '</div>';
+
+    scBox.innerHTML = tiers.map(function (tr) {
+      var pct = Math.round((tr.count / tTotal) * 100);
+      var barW = Math.round((tr.count / tMax) * 100);
+      return '<div class="bar-row">' +
+        '<div class="bar-head">' +
+          '<span class="name"><span class="swatch" style="display:inline-block;margin-right:7px;vertical-align:middle;background:' + tr.color + '"></span>' + esc(tr.label) + ' <span style="color:var(--quiet);font-weight:400;font-size:12px;">' + esc(tr.desc) + '</span></span>' +
+          '<span class="stat">' + tr.count + 'x (' + pct + '%)</span>' +
+        '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + barW + '%;background:' + tr.color + '"></div></div>' +
+      '</div>';
+    }).join("") + '<div style="margin-top:8px;font-size:11.5px;color:var(--quiet);">Browser menyembunyikan info RAM/chipset asli, jadi klasifikasi ini diperkirakan dari lebar layar.</div>';
+  }
+
+  // OS / Device (with color dots matching donut chart)
+  var osBox = document.getElementById("os-box");
+  var devices = d.devices || [];
+  if (!devices.length) {
+    osBox.innerHTML = '<div class="empty">Distribusi perangkat Android, iOS, dan PC akan tampil di sini.</div>';
+  } else {
+    osBox.innerHTML = devices.slice(0, 6).map(function (it, idx) {
+      var col = deviceColor(it.label, idx);
+      return '<div class="kv-row"><span class="k"><span class="swatch" style="display:inline-block;margin-right:7px;vertical-align:middle;background:' + col + '"></span>' + esc(it.label) + '</span><span class="v">' + it.count + 'x</span></div>';
+    }).join("");
+  }
+
+  // Recent events
+  var eBox = document.getElementById("events-box");
+  var recent = d.recent || [];
+  if (!recent.length) {
+    eBox.innerHTML = '<div class="empty">Belum ada aktivitas terbaru.</div>';
+  } else {
+    var evLabel = { visit: "Kunjungan", stage_start: "Mulai misi", stage_clear: "Selesai" };
+    eBox.innerHTML = recent.slice(0, 15).map(function (ev) {
+      var cls = ev.event === "stage_clear" ? "clear" : (ev.event === "stage_start" ? "start" : "");
+      var parts = [];
+      if (ev.stage) parts.push("Misi " + ev.stage + (ev.stage_name ? " · " + ev.stage_name : ""));
+      if (ev.vessel) parts.push(VESSEL_LABEL[ev.vessel] || ev.vessel);
+      if (ev.score != null && ev.score !== "") parts.push(ev.score + " poin");
+      if (ev.fps_avg != null && ev.fps_avg !== "") parts.push(ev.fps_avg + "fps");
+      if (ev.screen) parts.push(ev.screen);
+      if (ev.lang) parts.push(ev.lang);
+      return '<div class="event-row">' +
+        '<div class="event-main">' +
+          '<div class="event-title"><span class="dot ' + cls + '"></span>' + esc(evLabel[ev.event] || ev.event) + '</div>' +
+          (parts.length ? '<div class="event-sub">' + esc(parts.join(" · ")) + '</div>' : '') +
+        '</div>' +
+        '<div class="event-time">' + esc(fmtTime(ev.timestamp)) + '</div>' +
+      '</div>';
+    }).join("");
+  }
+  }
+
+  function showMsg(msg) {
+    document.getElementById("updated-line").textContent = msg;
+  }
+
+  window.fetchLive = function () {
+    var btn = document.getElementById("refresh-btn");
+    var icon = document.getElementById("refresh-icon");
+    var lbl = document.getElementById("refresh-label");
+    if (btn) btn.disabled = true;
+    if (icon) icon.classList.add("spinning");
+    if (lbl) lbl.textContent = "Memuat...";
+    var url = STATS_URL + "&_t=" + Date.now();
+    fetch(url, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) throw new Error("bad json");
+        renderStats(data);
+        try { localStorage.setItem("stats_data", JSON.stringify(data)); } catch (e) {}
+      })
+      .catch(function () {
+        showMsg("Gagal memuat · coba tekan Segarkan lagi");
+      })
+      .finally(function () {
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove("spinning");
+        if (lbl) lbl.textContent = "Segarkan";
+      });
+  };
+
+  renderStats(loadData());
+  fetchLive();
+})();
+</script>
+</body>
+</html>
