@@ -1,0 +1,58 @@
+TUG MASTER   /   4.4.0   /   Asset notes
+
+TUG MASTER 4.2.2
+The starting game, its ships, base harbour geometry, associated 3D files, bridge
+assets, sounds if present in historical inputs and course data were supplied
+with the original project. The following third-party licences apply specifically
+to the named resources. No general redistribution licence for the game is implied.
+
+RUNTIME AND TYPEFACES
+Three.js r160 — three.js authors. MIT, see THREE-LICENSE.txt
+https://github.com/mrdoob/three.js/tree/r160
+Barlow Condensed Bold — Jeremy Tribby and contributors. SIL OFL, see type/Barlow-OFL.txt
+https://github.com/jpt/barlow
+Pretendard Variable — orioncactus and contributors. SIL OFL, see type/Pretendard-OFL.txt
+https://github.com/orioncactus/pretendard
+
+HARBOUR
+Additional dock equipment, figures, freighters, service launches and deck fittings
+are authored in Blender. Sources include modeling/Terminal.blend and yard.py.
+
+Primary sky and environment lighting — Kloppenheim 06 (Pure Sky), Poly Haven, CC0
+https://polyhaven.com/a/kloppenheim_06_puresky
+Apron colour and OpenGL normals — Damaged Concrete Floor, Poly Haven, CC0
+https://polyhaven.com/a/damaged_concrete_floor
+Wharf walls — Concrete, Poly Haven, CC0
+https://polyhaven.com/a/concrete
+Fallback panorama — Small Harbor 02, Poly Haven, CC0
+https://polyhaven.com/a/small_harbor_02
+Additional CC0 photography and texture maps, bundled locally in material/
+open-sky — https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+west — https://polyhaven.com/a/industrial_sunset_02_puresky
+oxidized, steel-n and steel-r — https://polyhaven.com/a/rusty_painted_metal
+asphalt and asphalt-n — https://polyhaven.com/a/worn_asphalt
+quarry, quarry-n and quarry-h — https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/license
+
+SOUND
+All five playback sources were released under CC0 1.0 on Freesound.
+https://creativecommons.org/publicdomain/zero/1.0/
+The local edition uses excerpted MP3s. Processing includes loop crossfades,
+level adjustment, filtering and playback rate changes according to vessel state.
+The recordings were not generated.
+
+idle.mp3  /  Diesel engine 1.WAV  /  Sandermotions
+https://freesound.org/people/Sandermotions/sounds/328615/
+
+drive.mp3  /  170722_MediumFerry_BelowDeck_F.wav  /  blaukreuz
+https://freesound.org/people/blaukreuz/sounds/398850/
+
+wake.mp3  /  back of ferry boat.wav  /  mrmayo
+https://freesound.org/people/mrmayo/sounds/74916/
+
+bay.mp3  /  Pea Point, New Brunswick, Seaside ambience.  /  AlexLane
+https://freesound.org/people/AlexLane/sounds/530210/
+
+contact.mp3  /  Metal Hit 2  /  dslrguide
+https://freesound.org/people/dslrguide/sounds/321482/
+
