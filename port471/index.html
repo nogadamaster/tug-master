@@ -3116,7 +3116,7 @@ const Port41=(()=>{
  const p=m.pbrMetallicRoughness||{},color=new T.Color().fromArray(p.baseColorFactor||[1,1,1]),mat=new T.MeshStandardMaterial({color,roughness:.8,side:T.DoubleSide})
  if(p.baseColorTexture){
  const img=g.images[g.textures[p.baseColorTexture.index].source],v=g.bufferViews[img.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(b,start+(v.byteOffset||0),v.byteLength)],{type:img.mimeType}))
- try{mat.map=await new T.TextureLoader().loadAsync(url);mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping;const tt=p.baseColorTexture.extensions?.KHR_texture_transform;if(tt){mat.map.repeat.fromArray(tt.scale);mat.map.offset.fromArray(tt.offset)}}finally{URL.revokeObjectURL(url)}
+ try{mat.map=await new T.TextureLoader().loadAsync(url);mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping}finally{URL.revokeObjectURL(url)}
  }
  return mat
  }))
@@ -3126,7 +3126,8 @@ const Port41=(()=>{
  else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale)}
  for(const p of g.meshes?.[n.mesh]?.primitives||[]){
  const geo=new T.BufferGeometry()
- for(const [k,a] of Object.entries({POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',COLOR_0:'color'}))if(k in p.attributes)geo.setAttribute(a,attr(p.attributes[k]))
+ for(const [k,a] of Object.entries({POSITION:'position',NORMAL:'normal',COLOR_0:'color'}))if(k in p.attributes)geo.setAttribute(a,attr(p.attributes[k]))
+ if('TEXCOORD_0' in p.attributes){const src=attr(p.attributes.TEXCOORD_0),tt=g.materials?.[p.material]?.pbrMetallicRoughness?.baseColorTexture?.extensions?.KHR_texture_transform,uv=new Float32Array(src.count*2),norm=src.normalized?(src.array instanceof Int8Array?127:src.array instanceof Int16Array?32767:src.array instanceof Uint8Array?255:65535):1;for(let k=0;k<src.count;k++){uv[k*2]=src.array[k*2]/norm*(tt?tt.scale[0]:1)+(tt?tt.offset[0]:0);uv[k*2+1]=src.array[k*2+1]/norm*(tt?tt.scale[1]:1)+(tt?tt.offset[1]:0)}geo.setAttribute('uv',new T.BufferAttribute(uv,2))}
  if(p.indices!=null)geo.setIndex(attr(p.indices))
  if(!geo.attributes.normal)geo.computeVertexNormals()
  const mat=mats[p.material]||new T.MeshStandardMaterial()
