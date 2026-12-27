@@ -823,6 +823,7 @@ vec3 atmosphere(vec3 d){
   if(waterLook.x>2.5)y=.505+max(alt,.0)*.74;
  }
  vec3 raw=waterLook.x<.1?mix(vec3(.99,.745,.592),vec3(.184,.443,.76),smoothstep(.04,.65,alt)):texture2D(skyTex,vec2(u+angle*.15915494,max(.505,y))).rgb;
+ if(any(isnan(raw))||dot(raw,vec3(1.))<.03)raw=vec3(.32,.48,.64);
  float cosSun=max(0.,dot(d,sunDir));
  if(waterLook.x>1.5&&waterLook.x<2.5)raw=pow(raw,vec3(.896,.925,.978));
  vec3 clouds=mix(vec3(dot(raw,vec3(.25,.6,.15))),raw,1.23);
@@ -900,6 +901,15 @@ vec3 atmosphere(vec3 d){
   return tex
  }
  u.creases.value=planarSlope()
+ function skyUsable(image){
+  try{
+   const c=document.createElement('canvas');c.width=32;c.height=16
+   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,32,16)
+   const d=g.getImageData(0,0,32,16).data;let sum=0
+   for(let i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2]
+   return sum/(d.length/4*3)>24
+  }catch{return true}
+ }
  async function panorama(){
   let photo
   try{
@@ -908,6 +918,7 @@ vec3 atmosphere(vec3 d){
    if(!res.ok)throw Error('sky')
    const width=TugModel.quality()<1?2048:4096
    const bitmap=await createImageBitmap(await res.blob(),{resizeWidth:width,resizeHeight:width/2,resizeQuality:'high',imageOrientation:'flipY'})
+   if(!skyUsable(bitmap)){bitmap.close?.();throw Error('sky-dark')}
    photo=new T.Texture(bitmap);photo.flipY=false;profile.x=1
   }catch{
    photo=await new T.TextureLoader().loadAsync('dawn.jpg');profile.x=.25
@@ -936,13 +947,14 @@ vec3 atmosphere(vec3 d){
   }
   progress=true
   const path=mode===2?'open-sky':'west'
-  fetch('material/'+path+'.jpg',{cache:'force-cache'}).then(r=>r.blob()).then(b=>createImageBitmap(b,{resizeWidth:4096,resizeHeight:2048,resizeQuality:'high',imageOrientation:'flipY'})).then(image=>{
+  fetch('material/'+path+'.jpg',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('sky '+r.status);return r.blob()}).then(b=>createImageBitmap(b,{resizeWidth:2048,resizeHeight:1024,resizeQuality:'high',imageOrientation:'flipY'})).then(image=>{
    if(mode!==desired){image.close();return}
+   if(!skyUsable(image)){image.close();throw Error('sky-dark')}
    const old=u.skyTex.value,tex=new T.Texture(image)
-   tex.flipY=false;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true
+   tex.flipY=false;tex.wrapS=T.RepeatWrapping;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
    profile.x=season=mode;u.skyTex.value=tex
    if(old!==weatherSky){old.dispose();old.image?.close?.()}
-  }).catch(()=>{season=mode}).finally(()=>{progress=false})
+  }).catch(()=>{season=mode;if(u.skyTex.value===weatherSky)profile.x=primary}).finally(()=>{progress=false})
  }
  // Keep the added survey maps off the low-memory presets.
  function surfaces(){
