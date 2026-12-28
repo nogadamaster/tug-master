@@ -485,7 +485,7 @@
   button.refresh-btn:disabled { opacity: 0.65; cursor: wait; }
   .ver-tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 6px;
     background: var(--card);
     border-radius: 14px;
@@ -526,6 +526,7 @@
   <div class="ver-tabs" role="tablist" aria-label="Pilih versi">
     <button class="ver-tab" type="button" data-ver="426" aria-pressed="true">4.2.6</button>
     <button class="ver-tab" type="button" data-ver="470" aria-pressed="false">4.7.0</button>
+    <button class="ver-tab" type="button" data-ver="471" aria-pressed="false">4.7.1</button>
     <button class="ver-tab" type="button" data-ver="all" aria-pressed="false">Gabungan</button>
   </div>
 
@@ -657,6 +658,7 @@
 
   var STATS_URL_426 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats";
   var STATS_URL_470 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats&version=tester470id";
+  var STATS_URL_471 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats&version=tester471id";
   function loadKey(k) {
     try { var raw = localStorage.getItem(k); if (raw) return JSON.parse(raw); } catch (_) {}
     return DEFAULT_DATA;
@@ -699,12 +701,16 @@
       vessels: vessels, stages: stages, screens: mergeCounts(a.screens, b.screens), languages: mergeCounts(a.languages, b.languages), devices: mergeCounts(a.devices, b.devices), recent: recent
     };
   }
+  function mergeMany(list) {
+    return list.reduce(function (acc, cur) { return mergeData(acc, cur); });
+  }
   var DATA_426 = loadKey("stats_data");
   var DATA_470 = loadKey("stats_data_470id");
+  var DATA_471 = loadKey("stats_data_471id");
   var activeVer = "426";
   try {
     var sv = sessionStorage.getItem("pub_stats_ver");
-    if (sv === "426" || sv === "470" || sv === "all") activeVer = sv;
+    if (sv === "426" || sv === "470" || sv === "471" || sv === "all") activeVer = sv;
   } catch (_) {}
   function setVer(ver) {
     activeVer = ver;
@@ -713,8 +719,8 @@
       b.setAttribute("aria-pressed", b.getAttribute("data-ver") === ver ? "true" : "false");
     });
     var el = document.getElementById("page-title");
-    if (el) el.textContent = ver === "470" ? "Statistik 4.7.0" : (ver === "all" ? "Statistik Gabungan" : "Statistik 4.2.6");
-    renderStats(ver === "470" ? DATA_470 : (ver === "all" ? mergeData(DATA_426, DATA_470) : DATA_426));
+    if (el) el.textContent = ver === "471" ? "Statistik 4.7.1" : (ver === "470" ? "Statistik 4.7.0" : (ver === "all" ? "Statistik Gabungan" : "Statistik 4.2.6"));
+    renderStats(ver === "471" ? DATA_471 : (ver === "470" ? DATA_470 : (ver === "all" ? mergeMany([DATA_426, DATA_470, DATA_471]) : DATA_426)));
   }
 
   function renderStats(d) {
@@ -975,14 +981,16 @@
     var ts = "&_t=" + Date.now();
     Promise.all([
       fetch(STATS_URL_426 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-      fetch(STATS_URL_470 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      fetch(STATS_URL_470 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+      fetch(STATS_URL_471 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     ])
       .then(function (res) {
-        if (!res[0] || !res[0].ok || !res[1] || !res[1].ok) throw new Error("bad json");
-        DATA_426 = res[0]; DATA_470 = res[1];
+        if (!res[0] || !res[0].ok || !res[1] || !res[1].ok || !res[2] || !res[2].ok) throw new Error("bad json");
+        DATA_426 = res[0]; DATA_470 = res[1]; DATA_471 = res[2];
         try {
           localStorage.setItem("stats_data", JSON.stringify(DATA_426));
           localStorage.setItem("stats_data_470id", JSON.stringify(DATA_470));
+          localStorage.setItem("stats_data_471id", JSON.stringify(DATA_471));
         } catch (e) {}
         setVer(activeVer);
       })
