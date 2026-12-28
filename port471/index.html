@@ -1643,7 +1643,7 @@ function create(){
 
 
 
- const api={demand,create};if(typeof module!=='undefined'){module.exports=api;return;}root.EngineAudio=api;const sound=window.harborSound=create(),labelRow=document.createElement('label'),button=document.createElement('input'),caption=document.createElement('span');button.type='checkbox';button.id='engine-sound';labelRow.className='sound-option';labelRow.append(button,caption);const vibration=$('haptics-toggle');if(vibration)vibration.parentElement.after(labelRow);else $('wind-settings').append(labelRow);function label(){caption.textContent=I18n.language==='en'?'Engine sound':'엔진 소리';button.checked=sound.enabled;}button.onchange=()=>{if(button.checked!==sound.enabled)sound.toggle();label();};I18n.onChange(label);label();document.addEventListener('pointerdown',()=>sound.unlock(),{passive:true});document.addEventListener('keydown',()=>sound.unlock(),{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)sound.mute();});addEventListener('blur',()=>sound.mute());function frame(){sound.update(s.power,s.vesselType,!paused&&!document.hidden&&gameStatus==='playing',s.rpm);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+ const api={demand,create};if(typeof module!=='undefined'){module.exports=api;return;}root.EngineAudio=api;const sound=window.harborSound=create(),labelRow=document.createElement('label'),button=document.createElement('input'),caption=document.createElement('span');button.type='checkbox';button.id='engine-sound';labelRow.className='sound-option';labelRow.append(button,caption);const vibration=$('haptics-toggle');if(vibration)vibration.parentElement.after(labelRow);else $('wind-settings').append(labelRow);function label(){caption.textContent=['소리 켜기','Sound on','サウンド','声音开关'][['ko','en','ja','zh'].indexOf(I18n.language)]||'Sound on';button.checked=sound.enabled;}button.onchange=()=>{if(button.checked!==sound.enabled)sound.toggle();label();};I18n.onChange(label);label();document.addEventListener('pointerdown',()=>sound.unlock(),{passive:true});document.addEventListener('keydown',()=>sound.unlock(),{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)sound.mute();});addEventListener('blur',()=>sound.mute());function frame(){sound.update(s.power,s.vesselType,!paused&&!document.hidden&&gameStatus==='playing',s.rpm);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 })(globalThis);
 
 </script>
@@ -4438,7 +4438,7 @@ function apply(){document.body.style.setProperty('--hs',cfg.scale/100);document.
 function options(){
  tools.replaceChildren();
  for(const [k,title]of [
- ['scale',tr('레버 크기','Lever size','レバーサイズ','操纵杆尺寸')],
+ ['scale',tr('조작부 크기','Control size','操作部サイズ','操控区尺寸')],
  ['alpha',tr('조작부 불투명도','Opacity','不透明度','不透明度')],
  ['map',tr('미니맵','Mini map','ミニマップ','小地图')],
  ['memory',tr('시점 각도 기억','Remember angle','視点を記憶','记住视角')],
@@ -4453,7 +4453,7 @@ function options(){
  const power=el('button',tools);power.onclick=()=>ignition(i);
  power.style.marginBottom='6px';power.dataset.engine=i
  }
- const btn=el('button',tools);btn.textContent=tr('화면 표시 숨기기','Hide UI','表示を隠す','隐藏界面');btn.onclick=()=>{$('info-close').click();hide(true)}
+ const btn=el('button',tools);btn.textContent=tr('HUD·조작부 숨기기','Hide HUD & controls','HUD・操作部を隠す','隐藏HUD与操控区');btn.onclick=()=>{$('info-close').click();hide(true)}
 }
 options();I18n.onChange(options);
 function key(parent,i){
@@ -4723,7 +4723,7 @@ const BridgeNav=(()=>{
  if(pref411.autozoom==null)pref411.autozoom=true
  setting(view,'autozoom',['속도에 따라 시야 넓히기','Speed zoom','速度連動ズーム','随航速缩放'])
  setting(audio,'master',['전체 음량','Volume','音量','总音量'],0,100)
- setting(audio,'effects',['효과음','Effects','効果音','音效'],0,100)
+ setting(audio,'effects',['충돌·환경음','Collision & ambience','衝突・環境音','碰撞与环境音'],0,100)
  const languages=['ko','en','ja','zh'].map((code,i)=>{const b=make('button',language);b.textContent=['한국어','English','日本語','中文'][i];b.onclick=()=>I18n.setLanguage(code);return b})
  function moveTools(){
  const labels=[...panel.querySelectorAll('label')]
@@ -5053,7 +5053,7 @@ function applyLayout(){
  const zoom={s:.88,m:1,l:1.14}[prefs.ui]||1;
  const margin=prefs.display==='compact'?14:prefs.display==='full'?0:null;
  style.textContent=
-  `#hud-stack,#touch,#conventional-touch{zoom:${zoom}}`+
+  `#hud-stack{zoom:${zoom}}`+
   (margin==null?'':`#hud-stack{margin:${margin}px!important}#touch,#conventional-touch{padding-left:${margin}px!important;padding-right:${margin}px!important;padding-bottom:${margin}px!important}`);
 }
 
@@ -5089,10 +5089,10 @@ function row(labelTexts,options,get,set){
    const on=get()===value;b.setAttribute('aria-pressed',on);
    b.style.background=on?'#167561':'#17394a';b.style.borderColor=on?'#8debc8':'#436677';});});
 }
-row(['화면 표시','Display','画面表示','画面显示'],
+row(['가장자리 여백','Edge margin','画面の余白','边缘边距'],
  [['auto',['AUTO','AUTO','AUTO','AUTO']],['full',['FULL','FULL','FULL','FULL']],['compact',['COMPACT','COMPACT','COMPACT','COMPACT']]],
  ()=>prefs.display,v=>prefs.display=v);
-row(['UI 크기','UI size','UIサイズ','界面大小'],
+row(['정보 표시(HUD) 크기','HUD size','HUDサイズ','HUD大小'],
  [['s',['S','S','S','S']],['m',['M','M','M','M']],['l',['L','L','L','L']]],
  ()=>prefs.ui,v=>prefs.ui=v);
 row(['프레임 제한','Frame rate','フレーム制限','帧率限制'],
@@ -5112,6 +5112,13 @@ host.append(note);
 
 function refresh(){
  rows.forEach(fn=>fn());
+ /* battery saver is a preset over frame cap + quality: lock the overridden controls */
+ const fpsBtns=host.children[2]?.querySelectorAll('button')||[];
+ fpsBtns.forEach(b=>{b.disabled=prefs.battery;b.style.opacity=prefs.battery?.45:1});
+ if(qualityBtns[2]){qualityBtns[2].disabled=prefs.battery;qualityBtns[2].style.opacity=prefs.battery?.45:1}
+ if(typeof orientTitle!=='undefined')orientTitle.textContent=lang('화면 방향','Screen orientation','画面の向き','屏幕方向');
+ const camLabel=document.getElementById('camera-select')?.closest('label');
+ if(camLabel&&camLabel.firstChild?.nodeType===3)camLabel.firstChild.textContent=lang('시점 기준 ','Camera heading ','視点基準 ','视角基准 ');
  updateStatus();
  autoBtn.textContent='AUTO';
  const on=prefs.qualityAuto;
@@ -5119,10 +5126,10 @@ function refresh(){
  autoBtn.style.background=on?'#167561':'#17394a';
  autoBtn.style.borderColor=on?'#8debc8':'#436677';
  note.textContent=lang(
-  '절전을 켜면 30 FPS로 고정되고 품질은 중사양까지만 올라갑니다. 어둡게 하면 밤에 달빛 위주로 어두워집니다.',
-  'Battery saver locks 30 FPS and caps quality at Medium. Dark makes nights moonlit and darker.',
-  '省電力では30 FPS固定・画質は中まで。暗くすると夜が月明かり中心になります。',
-  '省电模式锁定30 FPS，画质最高为中。昏暗模式让夜晚以月光为主。');
+  '정보 표시(HUD) 크기는 상단 정보창만 바꿉니다. 레버 크기는 조작 설정의 조작부 크기에서 따로 조절합니다. 가장자리 여백 COMPACT는 노치·둥근 모서리를 피해 안쪽으로 들입니다. 절전을 켜면 프레임 30 FPS 고정·품질 중사양까지로 잠깁니다.',
+  'HUD size changes only the top info panel; lever size is separate under Controls. COMPACT edge margin keeps UI clear of notches and rounded corners. Battery saver locks 30 FPS and caps quality at Medium.',
+  'HUDサイズは上部の情報表示のみ。レバーの大きさは操作設定で別に調整します。余白COMPACTはノッチ等を避けます。省電力では30 FPS固定・画質は中まで。',
+  'HUD大小只改顶部信息栏，操纵杆大小在操控设置中单独调整。边缘边距COMPACT避开刘海与圆角。省电模式锁定30 FPS，画质最高为中。');
 }
 function updateStatus(){
  const res=Math.round(renderer.getPixelRatio()/(devicePixelRatio||1)*100);
@@ -5140,6 +5147,10 @@ let hzCache=60;
  nativeRaf(step);})();
 function screenHz(){return hzCache}
 
+/* orientation buttons in Display tab had no heading; label them distinctly from edge margin */
+const orientTitle=document.createElement('strong');
+orientTitle.style.cssText='display:block;margin-top:4px';
+infoDialog.querySelectorAll('.content411 .page411')[3]?.prepend(orientTitle);
 /* attach into Graphics tab section (contains the quality panel) */
 const section=gfxSection||infoDialog;
 section.append(host);
