@@ -762,14 +762,21 @@ window.Seaport=(()=>{
   }
   if(crew.length)for(const mesh of Object.values(crew[0].parts))mesh.instanceMatrix.needsUpdate=true
  }
+ let adaptiveCooldown=0,adaptiveUpStreak=0
  function adaptive(now,q){
   const dt=now-previousStamp;previousStamp=now
   if(!paused&&dt>0&&dt<160&&!TugModel.waiting()&&gameStatus==='playing'){
    frames++;throttle+=dt
    if(frames>=75){
     const ms=throttle/frames
-    if(ms>28)scale=Math.max(.7,scale-.1)
-    if(ms<18)scale=Math.min(1,scale+.05)
+    const cap=window.__gfx?.prefs?(window.__gfx.prefs.battery?30:window.__gfx.prefs.fps):60
+    const capMs=1000/Math.max(15,cap)
+    if(now>=adaptiveCooldown){
+     if(ms>Math.max(28,capMs*1.35)){scale=Math.max(.7,scale-.08);adaptiveCooldown=now+4000;adaptiveUpStreak=0}
+     else if(ms<capMs*1.05&&scale<1){
+      if(++adaptiveUpStreak>=3){scale=Math.min(1,scale+.04);adaptiveCooldown=now+6000;adaptiveUpStreak=0}
+     }else adaptiveUpStreak=0
+    }
     throttle=frames=0
    }
   }

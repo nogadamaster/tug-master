@@ -1153,7 +1153,8 @@ let engineCombo=0;
  if(keys.has('Space'))s.power=[0,0];
 }
 function getCameraView(){
- const root=$('conventional-touch'),active=Physics.isAsd(s.vesselType)?$('touch'):root,panels=active?[...active.querySelectorAll('.station')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0):[],hud=$('stats'),tools=$('map-tools'),rect=MapCamera.viewport(innerWidth,innerHeight,{panels,hudBottom:hud?hud.getBoundingClientRect().bottom:100,toolsBottom:Math.max(0,training&&$('training-panel')&&!$('training-panel').hidden?$('training-panel').getBoundingClientRect().bottom:0)});return MapCamera.view(currentStage(),s,rect,{zoom:zoomFactor,follow:closeView,mode:cameraMode,pan:cameraPan});
+ const rect={left:0,right:innerWidth,top:0,bottom:innerHeight,width:innerWidth,height:innerHeight};
+ return MapCamera.view(currentStage(),s,rect,{zoom:zoomFactor,follow:closeView,mode:cameraMode,pan:cameraPan});
 }
 function draw(){render3D();}
 
@@ -1314,10 +1315,10 @@ touch.querySelectorAll('.station').forEach((station,i)=>{
  for(const el of [ring,grip]){el.addEventListener('pointermove',move);el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);el.addEventListener('lostpointercapture',release);}
  ring.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();s.target[i]=Physics.wrap(s.target[i]+(e.key==='ArrowRight'?1:-1)*Math.PI/36);}});
  grip.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();s.power[i]=e.key==='Home'?0:e.key==='End'?1:Math.max(0,Math.min(1,s.power[i]+(e.key==='ArrowUp'?.05:-.05)));}});
- function sync(){if($('start-screen')?.open||station.hidden||document.hidden){requestAnimationFrame(sync);return}const a=Physics.wrap(s.target[i]+Math.PI),actualAngle=Physics.wrap(s.angle[i]+Math.PI),deg=(a*180/Math.PI+360)%360,power=Math.round(s.power[i]*100);rotor.style.transform=`rotate(${a}rad)`;grip.style.top=`${63-bridgeRaw(s.power[i])*36}%`;actual.style.transform=`rotate(${actualAngle}rad)`;ring.setAttribute('aria-valuenow',String(Math.round(deg)%360));if(grip.getAttribute('aria-valuenow')!==String(power)){
+ function sync(){if($('start-screen')?.open||station.hidden||document.hidden){requestAnimationFrame(sync);return}const a=Physics.wrap(s.target[i]+Math.PI),actualAngle=Physics.wrap(s.angle[i]+Math.PI),deg=(a*180/Math.PI+360)%360,power=Math.round(s.power[i]*100);const rt=`rotate(${a}rad)`;if(rotor.style.transform!==rt)rotor.style.transform=rt;const gt=`${63-bridgeRaw(s.power[i])*36}%`;if(grip.style.top!==gt)grip.style.top=gt;const at=`rotate(${actualAngle}rad)`;if(actual.style.transform!==at)actual.style.transform=at;const dv=String(Math.round(deg)%360);if(ring.getAttribute('aria-valuenow')!==dv)ring.setAttribute('aria-valuenow',dv);if(grip.getAttribute('aria-valuenow')!==String(power)){
  grip.setAttribute('aria-valuenow',String(power))
  dial.style.setProperty('--thrust',power*3.6+'deg')
- }readout.textContent=`${Math.round(deg)%360}° · ${power}%`;requestAnimationFrame(sync);}sync();
+ }const rt2=`${Math.round(deg)%360}° · ${power}%`;if(readout.textContent!==rt2)readout.textContent=rt2;requestAnimationFrame(sync);}sync();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){s.power=[0,0];paused=true;$('pause').textContent=T('계속하기');}});
 
@@ -1352,9 +1353,66 @@ function renderVesselControls(){
  conventionalTouch.querySelectorAll('.engine-neutral-button').forEach(button=>button.onclick=()=>s.power[Number(button.dataset.engine)]=0);
  help.textContent=T('핸들: 방향타 · 레버 위/중앙/아래: 전진/중립/후진. 패드 왼쪽 스틱: 타각 유지, X: 정타. LT/LB: '+(count===1?'기관':'좌현')+' 증가/감소'+(count===2?', RT/RB: 우현 증가/감소':'')+'. LB/RB로 중립을 지나 후진할 수 있습니다. A: 양쪽 중립.');
 }
+let syncCache411=null;
 function syncVesselControls(){
- if(s.vesselType==='singleAsd'){const power=s.power[1],en=I18n.language==='en';bowTrack.setAttribute('aria-valuenow',String(Math.round(power*100)));bowTrack.querySelector('.bow-knob').style.left=(10+(bridgeRaw(power)+1)*40)+'%';bowStation.querySelector('#bow-readout').textContent=Math.abs(power)<.005?(en?'Neutral':'중립'):(power<0?(en?'Port ':'좌현 '):(en?'Starboard ':'우현 '))+Math.round(Math.abs(power)*100)+'%';}if(!Physics.isAsd(s.vesselType)){const rotor=conventionalTouch.querySelector('.wheel-rotor'),wheel=conventionalTouch.querySelector('#rudder-wheel'),out=conventionalTouch.querySelector('#rudder-readout');if(rotor){rotor.style.transform='rotate('+(s.rudderTarget*4)+'rad)';wheel.setAttribute('aria-valuenow',String(Math.round(s.rudderTarget*180/Math.PI)));const actual=s.rudder*180/Math.PI;out.textContent=T(Math.abs(actual)<.5?'정타 0°':(actual>0?'우현 ':'좌현 ')+Math.abs(actual).toFixed(0)+'°');conventionalTouch.querySelectorAll('.engine-track').forEach((track,i)=>{const p=s.power[i];track.setAttribute('aria-valuenow',String(Math.round(p*100)));track.querySelector('.throttle-knob').style.top=(10+(1-bridgeRaw(p))*40)+'%';track.parentElement.querySelector('.engine-output').textContent=T(Math.abs(p)<.005?'중립':(p>0?'전진 ':'후진 ')+Math.abs(p*100).toFixed(0)+'%');});}}
- const handle=conventionalTouch.querySelector('#engine-link-handle');if(handle){const bank=conventionalTouch.querySelector('.engine-bank'),r=bank.getBoundingClientRect(),tracks=[...bank.querySelectorAll('.engine-track')].map(t=>t.getBoundingClientRect()),knobs=[...bank.querySelectorAll('.throttle-knob')].map(t=>t.getBoundingClientRect());if(knobs.length===2){const x1=knobs[0].left+knobs[0].width/2-r.left,y1=knobs[0].top+knobs[0].height/2-r.top,x2=knobs[1].left+knobs[1].width/2-r.left,y2=knobs[1].top+knobs[1].height/2-r.top,line=bank.querySelector('#engine-link-line'),svg=bank.querySelector('#engine-link-visual');svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);for(const [key,value]of Object.entries({x1,y1,x2,y2}))line.setAttribute(key,String(value));handle.style.left=((x1+x2)/2)+'px';handle.style.top=((y1+y2)/2)+'px';handle.setAttribute('aria-valuenow',String(Math.round((s.power[0]+s.power[1])*50)));}}requestAnimationFrame(syncVesselControls);
+ const setText=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
+ const setAttr=(el,name,value)=>{if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)};
+ if(s.vesselType==='singleAsd'){
+  if(!syncCache411?.bowKnob)syncCache411={...syncCache411,bowKnob:bowStation.querySelector('.bow-knob'),bowReadout:bowStation.querySelector('#bow-readout')};
+  const power=s.power[1],en=I18n.language==='en';
+  setAttr(bowTrack,'aria-valuenow',String(Math.round(power*100)));
+  const left=(10+(bridgeRaw(power)+1)*40)+'%';
+  if(syncCache411.bowKnob.style.left!==left)syncCache411.bowKnob.style.left=left;
+  setText(syncCache411.bowReadout,Math.abs(power)<.005?(en?'Neutral':'중립'):(power<0?(en?'Port ':'좌현 '):(en?'Starboard ':'우현 '))+Math.round(Math.abs(power)*100)+'%');
+ }
+ if(!Physics.isAsd(s.vesselType)){
+  if(!syncCache411?.rotor?.isConnected){
+   const tracks=[...conventionalTouch.querySelectorAll('.engine-track')];
+   syncCache411={...syncCache411,
+    rotor:conventionalTouch.querySelector('.wheel-rotor'),
+    wheel:conventionalTouch.querySelector('#rudder-wheel'),
+    out:conventionalTouch.querySelector('#rudder-readout'),
+    tracks,knobs:tracks.map(t=>t.querySelector('.throttle-knob')),
+    outputs:tracks.map(t=>t.parentElement.querySelector('.engine-output')),
+    handle:conventionalTouch.querySelector('#engine-link-handle'),
+    bank:conventionalTouch.querySelector('.engine-bank'),
+    line:conventionalTouch.querySelector('#engine-link-line'),
+    visual:conventionalTouch.querySelector('#engine-link-visual'),
+    layoutKey:''};
+  }
+  const c=syncCache411;
+  if(c.rotor){
+   const transform='rotate('+(s.rudderTarget*4)+'rad)';
+   if(c.rotor.style.transform!==transform)c.rotor.style.transform=transform;
+   setAttr(c.wheel,'aria-valuenow',String(Math.round(s.rudderTarget*180/Math.PI)));
+   const actual=s.rudder*180/Math.PI;
+   setText(c.out,T(Math.abs(actual)<.5?'정타 0°':(actual>0?'우현 ':'좌현 ')+Math.abs(actual).toFixed(0)+'°'));
+   c.tracks.forEach((track,i)=>{
+    const p=s.power[i];
+    setAttr(track,'aria-valuenow',String(Math.round(p*100)));
+    const top=(10+(1-bridgeRaw(p))*40)+'%';
+    if(c.knobs[i]&&c.knobs[i].style.top!==top)c.knobs[i].style.top=top;
+    setText(c.outputs[i],T(Math.abs(p)<.005?'중립':(p>0?'전진 ':'후진 ')+Math.abs(p*100).toFixed(0)+'%'));
+   });
+  }
+  if(c.handle&&c.bank&&c.tracks.length===2){
+   const key=innerWidth+'x'+innerHeight+'|'+Math.floor(performance.now()/1000);
+   if(c.layoutKey!==key){
+    const r=c.bank.getBoundingClientRect();
+    c.bankSize=[r.width,r.height];
+    c.trackRects=c.tracks.map(t=>{const tr=t.getBoundingClientRect();return[tr.left+tr.width/2-r.left,tr.top-r.top,tr.height]});
+    if(c.visual)c.visual.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
+    c.layoutKey=key;
+   }
+   const pts=c.trackRects.map((tr,i)=>[tr[0],tr[1]+(0.10+(1-bridgeRaw(s.power[i]))*0.40)*tr[2]]);
+   if(c.line){c.line.setAttribute('x1',pts[0][0]);c.line.setAttribute('y1',pts[0][1]);c.line.setAttribute('x2',pts[1][0]);c.line.setAttribute('y2',pts[1][1])}
+   const hx=((pts[0][0]+pts[1][0])/2)+'px',hy=((pts[0][1]+pts[1][1])/2)+'px';
+   if(c.handle.style.left!==hx)c.handle.style.left=hx;
+   if(c.handle.style.top!==hy)c.handle.style.top=hy;
+   setAttr(c.handle,'aria-valuenow',String(Math.round((s.power[0]+s.power[1])*50)));
+  }
+ }
+ requestAnimationFrame(syncVesselControls);
 }
 renderVesselControls();requestAnimationFrame(syncVesselControls);
 
@@ -1468,7 +1526,8 @@ const originalShowHome=showHome;showHome=function(){if(training)finishTraining(f
 const originalSetVessel=setVessel;setVessel=function(type){if(training)finishTraining(false);originalSetVessel(type);};
 const checkDialog=document.createElement('dialog');checkDialog.id='device-check';checkDialog.innerHTML=I18n.html('<h2>기기 점검</h2><p>패드 입력·진동·두 손가락 터치를 이 기기에서 직접 확인하세요.</p><div id="touch-probe" tabindex="0">여기에 두 손가락을 동시에 올리세요</div><p id="touch-probe-result"></p><button id="test-vibration">진동 테스트</button><p id="vibration-result"></p><button id="device-pad">패드 입력 검사</button><button id="device-close">닫기</button>');document.body.append(checkDialog);const checkButton=document.createElement('button');checkButton.textContent=T('기기 점검');actions.insertBefore(checkButton,help);let checkPaused=false;checkButton.onclick=()=>{checkPaused=paused;paused=true;padInspect=true;s.power=[0,0];keys.clear();checkDialog.showModal();};$('device-close').onclick=()=>checkDialog.close();checkDialog.addEventListener('close',()=>{probeTouches.clear();padInspect=false;paused=checkPaused;});$('device-pad').onclick=()=>{checkDialog.close();padCheckButton.onclick();};const probeTouches=new Set();$('touch-probe').addEventListener('pointerdown',e=>{probeTouches.add(e.pointerId);e.target.setPointerCapture(e.pointerId);$('touch-probe-result').textContent=probeTouches.size>=2?L('동시 터치 2개 감지 완료','Two simultaneous touches detected'):L('터치 1개 감지 · 다른 손가락도 올리세요','One touch detected · Add another finger');});for(const type of ['pointerup','pointercancel','lostpointercapture'])$('touch-probe').addEventListener(type,e=>probeTouches.delete(e.pointerId));$('test-vibration').onclick=()=>{$('vibration-result').textContent=Haptics.hit({speed:1})?L('진동을 요청했습니다. 실제 진동이 느껴지는지 확인하세요.','Vibration requested. Check whether you can feel it.'):L('진동 설정 또는 기기 지원을 확인하세요.','Check vibration settings and device support.');};
 
-function layoutInterface(){const landscape=innerWidth>innerHeight,active=Physics.isAsd(s.vesselType)?touch:conventionalTouch,panels=[...active.querySelectorAll('.station')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0),hud=stats.getBoundingClientRect(),headerBottom=hud.bottom;const topRow=$('hud-toolbar');if(topRow)document.documentElement.style.setProperty('--toolbar-bottom',(topRow.getBoundingClientRect().bottom+6)+'px');document.documentElement.style.setProperty('--station-room',Math.max(100,innerHeight-headerBottom-24)+'px');if(training&&!trainPanel.hidden){const top=headerBottom+8,left=landscape&&panels.length>1?panels[0].right+8:12,right=landscape&&panels.length>1?panels.at(-1).left-8:innerWidth-12,bottom=landscape?innerHeight-12:panels.length?Math.min(...panels.map(p=>p.top))-8:innerHeight-12;trainPanel.style.left=((left+right)/2)+'px';trainPanel.style.top=top+'px';trainPanel.style.width=Math.max(100,Math.min(360,right-left))+'px';trainPanel.style.maxHeight=Math.max(44,Math.min(170,(bottom-top)*.55))+'px';} }
+const layoutCache411={};
+function layoutInterface(){const landscape=innerWidth>innerHeight,active=Physics.isAsd(s.vesselType)?touch:conventionalTouch,panels=(training&&!trainPanel.hidden)?[...active.querySelectorAll('.station')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0):[],hud=stats.getBoundingClientRect(),headerBottom=hud.bottom;const topRow=$('hud-toolbar');const setVar=(name,value)=>{if(layoutCache411[name]!==value){layoutCache411[name]=value;document.documentElement.style.setProperty(name,value)}};if(topRow)setVar('--toolbar-bottom',(topRow.getBoundingClientRect().bottom+6)+'px');setVar('--station-room',Math.max(100,innerHeight-headerBottom-24)+'px');if(training&&!trainPanel.hidden){const top=headerBottom+8,left=landscape&&panels.length>1?panels[0].right+8:12,right=landscape&&panels.length>1?panels.at(-1).left-8:innerWidth-12,bottom=landscape?innerHeight-12:panels.length?Math.min(...panels.map(p=>p.top))-8:innerHeight-12;trainPanel.style.left=((left+right)/2)+'px';trainPanel.style.top=top+'px';trainPanel.style.width=Math.max(100,Math.min(360,right-left))+'px';trainPanel.style.maxHeight=Math.max(44,Math.min(170,(bottom-top)*.55))+'px';} }
 addEventListener('resize',layoutInterface);setInterval(layoutInterface,200);requestAnimationFrame(layoutInterface);
 
 // A single normal-flow stack prevents safe-area offsets and text wrapping from overlapping rows.
@@ -1871,7 +1930,11 @@ var MeshoptDecoder = (function () {
 			requests: {},
 		};
 
-		worker.object.onmessage = function (event) {
+		worker.object.onerror = function () {
+				for (var id in worker.requests) worker.requests[id].reject(new Error('meshopt worker'));
+				worker.requests = {}; workers.length = 0;
+			};
+			worker.object.onmessage = function (event) {
 			var data = event.data;
 
 			worker.pending -= data.count;
@@ -1981,16 +2044,16 @@ window.MeshoptDecoder=MeshoptDecoder;
 
 // 4.7.1: meshopt-compressed GLB support for custom loaders
 window.__meshoptReady=MeshoptDecoder.ready;
-window.__decodeMeshoptViews=async function(g,bytes,start){
-  const views=[];
-  for(const v of g.bufferViews){
+try{MeshoptDecoder.useWorkers(Math.min(2,Math.max(1,(navigator.hardwareConcurrency||2)-1)))}catch(e){}
+window.__decodeMeshoptViews=function(g,bytes,start){
+  return Promise.all(g.bufferViews.map(v=>{
     const ext=v.extensions&&v.extensions.EXT_meshopt_compression;
-    if(ext){
-      const src=new Uint8Array(bytes,start+(ext.byteOffset||0),ext.byteLength);
-      views.push(await MeshoptDecoder.decodeGltfBufferAsync(ext.count,ext.byteStride,src,ext.mode,ext.filter));
-    }else views.push(null);
-  }
-  return views;
+    if(!ext)return null;
+    const src=new Uint8Array(bytes,start+(ext.byteOffset||0),ext.byteLength);
+    return MeshoptDecoder.decodeGltfBufferAsync(ext.count,ext.byteStride,src,ext.mode,ext.filter)
+      .catch(()=>{const target=new Uint8Array(ext.count*ext.byteStride);
+        MeshoptDecoder.decodeGltfBuffer(target,ext.count,ext.byteStride,src,ext.mode,ext.filter);return target});
+  }));
 };
 </script>
 <script>
@@ -3108,7 +3171,11 @@ function fleetEffects(T,root){
 }
 
 const Port41=(()=>{
- let epoch=0,cache=new Map(),lots=[],quality=0
+ let epoch=0,cache=new Map(),cacheUsed=new Map(),lots=[],quality=0,attachQueue=[],attachScheduled=false,decodeActive=0,decodeQueue=[]
+ function pumpDecode(){while(decodeActive<3&&decodeQueue.length){const job=decodeQueue.shift();decodeActive++;decode(job.name).then(job.resolve,job.reject).finally(()=>{decodeActive--;pumpDecode()})}}
+ function loadModel(name){cacheUsed.set(name,epoch);if(cache.has(name))return cache.get(name);const p=new Promise((resolve,reject)=>{decodeQueue.push({name,resolve,reject});pumpDecode()});cache.set(name,p);p.catch(()=>{if(cache.get(name)===p)cache.delete(name)});return p}
+ function scheduleAttach(){if(attachScheduled)return;attachScheduled=true;requestAnimationFrame(()=>{attachScheduled=false;const t0=performance.now();let n=0;while(attachQueue.length&&(n<2||(n<10&&performance.now()-t0<3))){attachQueue.shift()();n++}if(attachQueue.length)scheduleAttach()})}
+ function evictCache(){if(cache.size<=28)return;for(const [name,p] of cache){if(cache.size<=28)break;if((cacheUsed.get(name)||0)>=epoch-1)continue;cache.delete(name);cacheUsed.delete(name);p.then(({root})=>root.traverse(o=>{o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){m?.map?.dispose();m?.userData?.boatMaterial?.dispose?.();m?.dispose?.()}})).catch(()=>{})}}
  async function decode(name){
  const T=THREE,r=await asset421(name+'.glb')
  if(!r.ok)throw Error(name+' '+r.status)
@@ -3123,25 +3190,25 @@ const Port41=(()=>{
  return new T.BufferAttribute(values,n,!!a.normalized)
  }
  const mats=await Promise.all((g.materials||[]).map(async m=>{
- const p=m.pbrMetallicRoughness||{},color=new T.Color().fromArray(p.baseColorFactor||[1,1,1]),mat=new T.MeshStandardMaterial({color,roughness:.8,side:T.DoubleSide})
+ const p=m.pbrMetallicRoughness||{},color=new T.Color().fromArray(p.baseColorFactor||[1,1,1]),mat=new T.MeshStandardMaterial({color,roughness:.8,side:T.DoubleSide});mat.userData.library=true
  if(p.baseColorTexture){
  const img=g.images[g.textures[p.baseColorTexture.index].source],v=g.bufferViews[img.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(b,start+(v.byteOffset||0),v.byteLength)],{type:img.mimeType}))
  try{mat.map=await new T.TextureLoader().loadAsync(url);mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;mat.map.wrapS=mat.map.wrapT=T.RepeatWrapping}finally{URL.revokeObjectURL(url)}
  }
- return mat
+ mat.userData.boatMaterial=mat.clone();mat.userData.boatMaterial.userData.library=true;return mat
  }))
  function node(i){
  const n=g.nodes[i],o=new T.Group()
  if(n.matrix)o.applyMatrix4(new T.Matrix4().fromArray(n.matrix))
  else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale)}
  for(const p of g.meshes?.[n.mesh]?.primitives||[]){
- const geo=new T.BufferGeometry()
+ const geo=new T.BufferGeometry();geo.userData.library=true
  for(const [k,a] of Object.entries({POSITION:'position',NORMAL:'normal',COLOR_0:'color'}))if(k in p.attributes)geo.setAttribute(a,attr(p.attributes[k]))
  if('TEXCOORD_0' in p.attributes){const src=attr(p.attributes.TEXCOORD_0),tt=g.materials?.[p.material]?.pbrMetallicRoughness?.baseColorTexture?.extensions?.KHR_texture_transform,uv=new Float32Array(src.count*2),norm=src.normalized?(src.array instanceof Int8Array?127:src.array instanceof Int16Array?32767:src.array instanceof Uint8Array?255:65535):1;for(let k=0;k<src.count;k++){uv[k*2]=src.array[k*2]/norm*(tt?tt.scale[0]:1)+(tt?tt.offset[0]:0);uv[k*2+1]=src.array[k*2+1]/norm*(tt?tt.scale[1]:1)+(tt?tt.offset[1]:0)}geo.setAttribute('uv',new T.BufferAttribute(uv,2))}
  if(p.indices!=null)geo.setIndex(attr(p.indices))
  if(!geo.attributes.normal)geo.computeVertexNormals()
  const mat=mats[p.material]||new T.MeshStandardMaterial()
- if(geo.attributes.color)mat.vertexColors=true
+ if(geo.attributes.color){mat.vertexColors=true;if(mat.userData.boatMaterial)mat.userData.boatMaterial.vertexColors=true}
  o.add(new T.Mesh(geo,mat))
  }
  for(const child of n.children||[])o.add(node(child))
@@ -3157,18 +3224,18 @@ const Port41=(()=>{
  }
  function place(parent,name,x,z,w,d,angle,y,boat=false,replace=false,height=0){
  const token=epoch
- if(!cache.has(name))cache.set(name,decode(name))
- cache.get(name).then(({root,size,center,base})=>{
+ loadModel(name).then(({root,size,center,base})=>{
+ const attach=()=>{
  if(token!==epoch)return
  const t=new THREE.Group(),m=root.clone()
- m.traverse(o=>{if(o.isMesh){o.onBeforeShadow=omitOpaqueAlbedo;o.receiveShadow=true;o.castShadow=quality===2;o.material.envMapIntensity=.28}});if(quality===2&&boat)window.Inshore?.dress(m,name,size,base,center);m.position.set(-center.x,boat&&!name.startsWith("barge_")?0:-base,-center.z)
+ m.traverse(o=>{if(o.isMesh){o.onBeforeShadow=omitOpaqueAlbedo;o.receiveShadow=true;o.castShadow=quality===2;if(boat&&o.material.userData.boatMaterial)o.material=o.material.userData.boatMaterial;o.material.envMapIntensity=.28;const tex=o.material.map;if(tex&&!tex.userData.uploaded411){tex.userData.uploaded411=true;try{renderer.initTexture(tex)}catch(e){}}}});if(quality===2&&boat)window.Inshore?.dress(m,name,size,base,center);m.position.set(-center.x,boat&&!name.startsWith("barge_")?0:-base,-center.z)
  t.add(m);t.name=name
  const sx=w/size.x,sz=d/size.z
  t.scale.set(sx,height?height/size.y:Math.min(sx,sz),sz)
  t.rotation.y=angle;t.position.set(x,y,z)
  if(replace){delete parent.userData.trim;disposeTree(parent);parent.scale.setScalar(1)
  if(name.startsWith('barge_'))parent.userData.fairlead422=({barge_flat_deck:1.46,barge_aggregate:1.65,barge_heavy_equipment:2.23})[name]}
- if(!boat)t.traverse(o=>{if(o.isMesh&&typeof maskStructure==='function')maskStructure(o.material)})
+ if(!boat)t.traverse(o=>{if(o.isMesh&&typeof maskStructure==='function'&&!o.material.userData.masked411){o.material.userData.masked411=true;maskStructure(o.material)}})
  if(!boat){
   t.updateMatrixWorld(true)
   parent.userData.batches411??=new Map()
@@ -3184,10 +3251,13 @@ const Port41=(()=>{
    batch.setMatrixAt(batch.count++,child.matrixWorld);batch.instanceMatrix.needsUpdate=true;batch.boundingSphere=null
   })
  }else parent.add(t)
+ };
+ if(boat)attachQueue.unshift(attach);else attachQueue.push(attach);
+ scheduleAttach();
  }).catch(e=>console.error('port41',name,e.message))
  }
  return {
- ready(){return Promise.all([...cache.values()]).then(()=>[...cache.keys()])},begin(){epoch++;cache.clear();lots=[];quality=TugModel.quality()},
+ ready(){return Promise.all([...cache.values()]).then(()=>[...cache.keys()])},begin(){epoch++;lots=[];quality=TugModel.quality();evictCache()},
  lot(lot,f,l){if(!quality||!['warehouse','factory','tanks'].includes(f.type))return false
  lots.push(f);return true},
  shore(group,l){
@@ -3254,7 +3324,7 @@ const startCross=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints
 function updateTutorialGrid(){tutorialGrid.visible=Boolean(training);if(!tutorialGrid.visible||tutorialGridLanguage===I18n.language)return;if(tutorialGridTag){tutorialGrid.remove(tutorialGridTag);tutorialGridTag.material.map.dispose();tutorialGridTag.material.dispose();}tutorialGridTag=label(I18n.language==='en'?'Start · 5 m grid':'기준점 · 한 칸 5m','#ffdfa1');tutorialGridTag.position.set(20,1,0);tutorialGrid.add(tutorialGridTag);tutorialGridLanguage=I18n.language;}
 function berth(g,color,title){const group=new THREE.Group();group.position.set(g.x,.15,g.y);group.rotation.y=-g.angle;const plane=new THREE.Mesh(new THREE.PlaneGeometry(g.width,g.length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));plane.rotation.x=-Math.PI/2;group.add(plane);const corners=[[-g.width/2,0,-g.length/2],[g.width/2,0,-g.length/2],[g.width/2,0,g.length/2],[-g.width/2,0,g.length/2],[-g.width/2,0,-g.length/2]].map(v=>new THREE.Vector3(...v));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(corners),new THREE.LineBasicMaterial({color,depthTest:false})));if(g.approach){const arrow=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,.1,6),12,color,4,4);group.add(arrow);}const tag=label(title);tag.position.set(0,8,-g.length/2-6);group.add(tag);world.add(group);return {group,plane,tag,title,lastLabel:title};}
 let bargeModel=null,bargeLines=null;let trafficModels=[],occluders=[],intermediate=null,finalBerth=null,markers=[],renderedLevel=null,renderedLanguage=null;
-function disposeTree(root){root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.geometry?.userData.library)o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m?.userData?.library)continue;m?.map?.dispose();m?.normalMap?.dispose();m?.roughnessMap?.dispose();m?.dispose?.();}});root.clear();}
+function disposeTree(root){root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.geometry?.userData.library)o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m?.userData?.library)continue;if(!m?.map?.userData?.library)m?.map?.dispose();if(!m?.normalMap?.userData?.library)m?.normalMap?.dispose();if(!m?.roughnessMap?.userData?.library)m?.roughnessMap?.dispose();/* keep compiled programs cached across rebuilds: material.dispose() would release them and force shader recompiles on the next stage */}});root.clear();}
 function rebuildWorld(level){Port41.begin(level);disposeTree(world);transparent=[];
 occluders=[];
 for(const land of level.landShapes||[]){const shape=new THREE.Shape(land.outer.map(([x,z])=>new THREE.Vector2(x,-z)));for(const hole of land.holes)shape.holes.push(new THREE.Path(hole.map(([x,z])=>new THREE.Vector2(x,-z))));const geometry=new THREE.ExtrudeGeometry(shape,{depth:3,bevelEnabled:false});geometry.rotateX(-Math.PI/2);const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#979389',roughness:1}));mesh.material.onBeforeCompile=quaySurface;mesh.material.userData.quay=true;window.Baylight?.concrete(mesh.material);mesh.position.y=-.15;mesh.receiveShadow=true;world.add(mesh);occluders.push(mesh);}
@@ -3296,8 +3366,10 @@ function harborReflection(){
  const u=water.material.uniforms;u.glint.value=0;
  if(!reflection||activeCamera!==camera||camera.position.y<.3)return;
  const now=performance.now();u.glint.value=lastTier===2?.96:.76;
- if(now-mirrorTime<(lastTier===2?(home.open?38:33):78))return;
- mirrorTime=now;
+ const mirrorStep=lastTier===2?(home.open?38:33):78;
+ if(now-mirrorTime<mirrorStep)return;
+ if(window.__aftDueAt&&window.__aftDueAt>now&&window.__aftDueAt-now<20&&now-mirrorTime<mirrorStep*2)return;
+ mirrorTime=mirrorTime>0&&now-mirrorTime<mirrorStep*2?mirrorTime+mirrorStep:now;
  const mirror=camera.clone(),d=camera.getWorldDirection(new THREE.Vector3());
  mirror.position.y*=-1;d.y*=-1;mirror.up.set(0,-1,0);
  mirror.lookAt(mirror.position.clone().add(d));mirror.updateMatrixWorld();
@@ -3342,7 +3414,7 @@ window.Baylight?.update(level);window.Yard?.update(level);window.Spectrum?.draw(
    if(o?.visible){o.visible=false;hidden420.push(o)}
   }
  }
-try{if(!window.Plotter?.draw(level,cp)){harborReflection();if(!window.MarineLens?.render())renderer.render(scene,activeCamera)}}finally{for(const o of hidden420)o.visible=true}$('telemetry').textContent=(speed*1.94384).toFixed(2)+' kn · '+(I18n.language==='en'?'HDG ':'선수 ')+Math.round((s.h*180/Math.PI+360)%360)+'°'+(cameraView==='bridge'?' · '+Math.ceil(s.integrity)+'% · '+({ko:'연료',en:'Fuel',ja:'燃料',zh:'燃油'}[I18n.language]||'Fuel')+' '+Math.ceil(s.fuel)+'%':'');const next=level.course?.[cp.index];let message;if(next?.stop)message=(I18n.language==='en'?'Intermediate berth · Enter zone':'중간 접안 · 노란 구역에 선체 전체 넣기');else if(next)message=(I18n.language==='en'?'Waypoint ':'항로 표지 ')+(cp.index+1)+'/'+level.course.length+' · '+Math.round(Math.hypot(next.x-s.x,next.y-s.y))+'m';else message=(I18n.language==='en'?'Final berth · Enter zone':(level.barge?'최종 접안 · 청록 구역에 바지선 전체 넣기':'최종 접안 · 청록 구역에 선체 전체 넣기'));if(playMode==='free'&&!training)message='';if(gameStatus==='failed')message=I18n.language==='en'?'Hull damage · Restart':'내구도 소진 · 다시 시작';if(s.lastHit&&s.time-s.lastHit.time<2)message=(I18n.language==='en'?'Impact · ':'충돌 · ')+Math.ceil(s.integrity)+'%';$('message').textContent=message;updateWindMeter();updateTrafficHud();updatePracticeHud();updateDockingFeedback(level,cp);}
+try{if(!window.Plotter?.draw(level,cp)){harborReflection();if(!window.MarineLens?.render())renderer.render(scene,activeCamera)}}finally{for(const o of hidden420)o.visible=true}const telemetryText=(speed*1.94384).toFixed(2)+' kn · '+(I18n.language==='en'?'HDG ':'선수 ')+Math.round((s.h*180/Math.PI+360)%360)+'°'+(cameraView==='bridge'?' · '+Math.ceil(s.integrity)+'% · '+({ko:'연료',en:'Fuel',ja:'燃料',zh:'燃油'}[I18n.language]||'Fuel')+' '+Math.ceil(s.fuel)+'%':'');const telemetryEl=$('telemetry');if(telemetryEl.textContent!==telemetryText)telemetryEl.textContent=telemetryText;const next=level.course?.[cp.index];let message;if(next?.stop)message=(I18n.language==='en'?'Intermediate berth · Enter zone':'중간 접안 · 노란 구역에 선체 전체 넣기');else if(next)message=(I18n.language==='en'?'Waypoint ':'항로 표지 ')+(cp.index+1)+'/'+level.course.length+' · '+Math.round(Math.hypot(next.x-s.x,next.y-s.y))+'m';else message=(I18n.language==='en'?'Final berth · Enter zone':(level.barge?'최종 접안 · 청록 구역에 바지선 전체 넣기':'최종 접안 · 청록 구역에 선체 전체 넣기'));if(playMode==='free'&&!training)message='';if(gameStatus==='failed')message=I18n.language==='en'?'Hull damage · Restart':'내구도 소진 · 다시 시작';if(s.lastHit&&s.time-s.lastHit.time<2)message=(I18n.language==='en'?'Impact · ':'충돌 · ')+Math.ceil(s.integrity)+'%';const messageEl=$('message');if(messageEl.textContent!==message)messageEl.textContent=message;updateWindMeter();updateTrafficHud();updatePracticeHud();updateDockingFeedback(level,cp);}
 
 function updateDockingFeedback(level,cp){
  const en=I18n.language==='en',candidate=level.barge&&Stages.courseReady(s,level)&&s.barge?s.barge:s,speed=Math.hypot(candidate.vx,candidate.vy)*1.94384,ready=Stages.courseReady(s,level),next=level.course?.[cp.index],intermediateReady=Boolean(next?.stop),done=Boolean(cp.stopped),step=Math.min(level.course?.length||0,cp.index),total=level.course?.length||0;
@@ -4193,11 +4265,16 @@ function panelDevices(){return devices}
  for(let f of devices)f();
  const now=performance.now();const levelFuel=Wheelhouse.reserve();if(now-lastPaint>=55||panelFuel!==levelFuel){panelFuel=levelFuel;cluster(now);lastPaint=now}
  }
+ let viewCache411=null;
  function view(){
  if(!active)return viewRect();
  const portrait=innerHeight>=innerWidth;
- const controls=document.getElementById(Physics.isAsd(s.vesselType)?'touch':'conventional-touch');
- const top=controls.getBoundingClientRect().top||innerHeight;
+ const now411=performance.now(),key411=innerWidth+'x'+innerHeight+'|'+s.vesselType;
+ if(!viewCache411||viewCache411.key!==key411||now411-viewCache411.at>150){
+  const controls=document.getElementById(Physics.isAsd(s.vesselType)?'touch':'conventional-touch');
+  viewCache411={key:key411,at:now411,top:controls.getBoundingClientRect().top||innerHeight};
+ }
+ const top=viewCache411.top;
  const reserved=portrait?Math.max(0,innerHeight-top):0;
  const bottom=portrait?innerHeight-reserved:innerHeight-31;
  panel.style.bottom=portrait?reserved+'px':'max(6px,env(safe-area-inset-bottom))';
@@ -4221,7 +4298,7 @@ function panelDevices(){return devices}
   // Mirror the feed so port remains on the operator's left when facing forward.
   plane.scale.x=-1;plane.position.z=-1;screen.add(plane);
   const viewport=new T.Vector4(),clip=new T.Vector4(),aim=new T.Vector3();
-  let previousHull=null,next=0,stern=null;
+  let previousHull=null,next=0,stern=null,layout411=null,layoutAt411=0;
   function selectStern(mesh){
    if(stern){
     // Shared vertex attributes belong to the original GLB. Free only our index.
@@ -4251,16 +4328,21 @@ function panelDevices(){return devices}
    if(previousHull!==hull)selectStern(hull);
    const original=hull.geometry;
    const now=performance.now(),q=TugModel.quality(),portrait=innerHeight>=innerWidth;
-   const bottom=id=>document.getElementById(id)?.getBoundingClientRect().bottom||0;
-   const y=Math.ceil(Math.max(bottom('stats'),bottom('hud-stack'),portrait?0:48))+9;
-   const map=document.getElementById('map4')?.getBoundingClientRect();
-   const cycle=document.getElementById('cycle-view')?.getBoundingClientRect();
-   const right=Math.max(10,map?.width&&map.bottom>y?innerWidth-map.left+10:0,
-    !portrait&&cycle?.width&&cycle.bottom>y-4?innerWidth-cycle.left+10:0);
- const controlTop=portrait?innerHeight:Math.min(innerHeight,...[...document.querySelectorAll('#touch .station,#conventional-touch .station')].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.right>innerWidth-right-185).map(r=>r.top))
-   const space=(controlTop-y-10)*16/9
-   const width=Math.round(Math.min(portrait?innerWidth*.37:innerHeight*.37,210,innerWidth-right-12,space<67?94:space));
-   const height=Math.round(width*9/16),x=Math.round(innerWidth-(space<67?Math.max(right,181):right)-width);
+   if(!layout411||layout411.key!==innerWidth+'x'+innerHeight||now-layoutAt411>250){
+    layoutAt411=now;
+    const bottom=id=>document.getElementById(id)?.getBoundingClientRect().bottom||0;
+    const y=Math.ceil(Math.max(bottom('stats'),bottom('hud-stack'),portrait?0:48))+9;
+    const map=document.getElementById('map4')?.getBoundingClientRect();
+    const cycle=document.getElementById('cycle-view')?.getBoundingClientRect();
+    const right=Math.max(10,map?.width&&map.bottom>y?innerWidth-map.left+10:0,
+     !portrait&&cycle?.width&&cycle.bottom>y-4?innerWidth-cycle.left+10:0);
+    const controlTop=portrait?innerHeight:Math.min(innerHeight,...[...document.querySelectorAll('#touch .station,#conventional-touch .station')].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.right>innerWidth-right-185).map(r=>r.top))
+    const space=(controlTop-y-10)*16/9
+    const width=Math.round(Math.min(portrait?innerWidth*.37:innerHeight*.37,210,innerWidth-right-12,space<67?94:space));
+    const height=Math.round(width*9/16),x=Math.round(innerWidth-(space<67?Math.max(right,181):right)-width);
+    layout411={key:innerWidth+'x'+innerHeight,x,y,width,height};
+   }
+   const {x,y,width,height}=layout411;
    if(width<48){frame.hidden=true;return}
    if(frame.hidden||frame.style.left!==(x-3)+'px'||frame.style.top!==(y-3)+'px'||frame.style.width!==width+'px'){
     Object.assign(frame.style,{left:x-3+'px',top:y-3+'px',width:width+'px',height:height+'px'});frame.hidden=false
@@ -4278,7 +4360,7 @@ function panelDevices(){return devices}
      cabin.visible=false;renderer.shadowMap.autoUpdate=false;glint.value=0;
      if(stern)hull.geometry=stern;
      renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,lens);
-     renderer.setRenderTarget(prior);previousHull=hull;next=now+[160,100,67][q]
+     renderer.setRenderTarget(prior);previousHull=hull;const step411=[160,100,67][q];next=next&&now-next<step411?next+step411:now+step411;window.__aftDueAt=next
     }
     renderer.autoClear=false;renderer.setScissorTest(false);
     renderer.setViewport(x,innerHeight-y-height,width,height);renderer.render(screen,ortho)
@@ -4336,7 +4418,7 @@ function draw(){
  const label=T(next);if(cycleView.textContent!==label)cycleView.textContent=label;
  if(!pauseOverlay.hidden){pauseOverlay.firstChild.textContent=T('일시정지');$('resume-game').textContent=T('계속하기');}
  const turn=environmentScreenRotation()*180/Math.PI;
- for(const meter of [windMeter,currentMeter])meter.querySelector('svg').style.transform='rotate('+turn+'deg)';
+ if(Math.abs(turn-(draw.lastTurn??1e9))>.05){draw.lastTurn=turn;draw.meterSvgs??=[windMeter,currentMeter].map(m=>m.querySelector('svg'));for(const svg of draw.meterSvgs)if(svg)svg.style.transform='rotate('+turn+'deg)'}
 }
 const courseStatus=document.createElement('div');courseStatus.id='course-status';courseStatus.setAttribute('role','status');stats.append(courseStatus);showHome();syncCameraUi();
 
@@ -5013,12 +5095,13 @@ const lang=(...v)=>v[['ko','en','ja','zh'].indexOf(I18n.language)]||v[1]||v[0];
 
 /* ---- frame cap: gate requestAnimationFrame callbacks ---- */
 const nativeRaf=window.requestAnimationFrame.bind(window);
-let queue=[],scheduled=false,lastRun=0,measuredFps=0,frameTimes=[];
+let queue=[],scheduled=false,nextDue=0,measuredFps=0,frameTimes=[];
 const capMs=()=>1000/(prefs.battery?30:prefs.fps);
 function pump(t){
  scheduled=false;
- if(t-lastRun<capMs()-1){scheduled=true;nativeRaf(pump);return}
- lastRun=t;
+ if(nextDue&&t<nextDue-1){scheduled=true;nativeRaf(pump);return}
+ const step=capMs();
+ nextDue=nextDue&&t-nextDue<step?nextDue+step:t+step;
  frameTimes.push(t);while(frameTimes.length&&t-frameTimes[0]>2000)frameTimes.shift();
  measuredFps=frameTimes.length>1?Math.round((frameTimes.length-1)*1000/(t-frameTimes[0])):0;
  const run=queue;queue=[];
@@ -5038,13 +5121,21 @@ autoBtn.style.cssText='flex:1;min-width:0;padding:8px 2px;white-space:nowrap;fon
 if(qualityRow)qualityRow.prepend(autoBtn);
 qualityBtns.forEach(b=>b.addEventListener('click',()=>{if(prefs.qualityAuto){prefs.qualityAuto=false;save();refresh()}}));
 autoBtn.onclick=()=>{prefs.qualityAuto=!prefs.qualityAuto;save();refresh()};
-let autoCooldown=0;
+let autoCooldown=0,autoStreak=0,autoDir=0;
 setInterval(()=>{
- if(!prefs.qualityAuto||document.hidden||infoDialog.open)return;
+ if(!prefs.qualityAuto||document.hidden||infoDialog.open||TugModel.waiting()){autoStreak=0;return}
  const now=performance.now();if(now<autoCooldown)return;
- const q=TugModel.quality();
- if(measuredFps&&measuredFps<42&&q>0){qualityBtns[q-1]?.click();prefs.qualityAuto=true;save();autoCooldown=now+15000;refresh()}
- else if(measuredFps>57&&q<2&&!prefs.battery){qualityBtns[q+1]?.click();prefs.qualityAuto=true;save();autoCooldown=now+20000;refresh()}
+ const q=TugModel.quality(),cap=prefs.battery?30:prefs.fps;
+ const downAt=Math.min(42,cap*.7),upAt=Math.min(57,cap*.95);
+ let dir=0;
+ if(measuredFps&&measuredFps<downAt&&q>0)dir=-1;
+ else if(cap>=60&&measuredFps>upAt&&q<2&&!prefs.battery)dir=1;
+ if(!dir){autoStreak=0;autoDir=0;return}
+ if(dir!==autoDir){autoDir=dir;autoStreak=1;return}
+ if(++autoStreak<2)return;
+ autoStreak=0;autoDir=0;
+ qualityBtns[q+dir]?.click();prefs.qualityAuto=true;save();
+ autoCooldown=now+(dir<0?20000:45000);refresh();
 },3000);
 
 /* ---- UI size + display margin ---- */
