@@ -1174,8 +1174,9 @@ function advance(dt){
   if(s.lastHit!==lastImpact){PracticeQuality.metrics(s).collisions++;Haptics.hit(s.lastHit)}
   if(s.integrity<=0){gameStatus='failed';dwell=0;acc=0;break}
   {const b=s.barge;if(b?.connected&&b.mode==='stern'){const hist=b.tensionHist??=[];hist.push(b.tension);if(hist.length>61)hist.shift();b.tensionHist=hist;
-   const snatch=b.tension>=180&&hist.length>60&&(b.tension-hist[0])>=75;
-   if(b.tension>=275||snatch){b.connected=false;b.ropeBroken=true;failReason='towline';gameStatus='failed';s.power=[0,0];dwell=0;acc=0;break}}}
+   const rise=hist.length>60?b.tension-hist[0]:0;b.tensionRise=rise;
+   const snatch=(b.tension>=55&&rise>=45&&hist[0]<=35)||(b.tension>=200&&rise>=55);
+   if(b.tension>=275||snatch){b.connected=false;b.ropeBroken=true;b.ropeBrokenAt=Date.now();b.tensionPeak=Math.max(b.tension,275);failReason='towline';gameStatus='failed';s.power=[0,0];dwell=0;acc=0;break}}}
   Stages.advanceCourse(s,l)
   if((s.courseProgress?.index||0)>prev)captureCheckpoint()
   if(!done&&s.courseProgress?.stopped)s.departureNoticeUntil=s.time+6
@@ -1715,19 +1716,24 @@ function create(){
  function sizeLevers(){if(innerWidth<=innerHeight){leverWidth=Math.max(140,Math.min(174,innerWidth*.4));try{localStorage.setItem('tug-lever-width-v1',String(leverWidth));}catch{}}else if(!leverWidth)leverWidth=Math.max(140,Math.min(174,innerHeight*.4));document.documentElement.style.setProperty('--lever-size',leverWidth+'px');}addEventListener('resize',sizeLevers);sizeLevers();
  const button=document.createElement('button');button.id='barge-connect';button.hidden=true;document.body.append(button);
  const statusLine=document.createElement('div');statusLine.id='barge-status';statusLine.hidden=true;stats.append(statusLine);
- const tensionStyle=document.createElement('style');tensionStyle.textContent='#tension-gauge{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:10px;line-height:1;color:#cfe8ef}#tension-gauge[hidden]{display:none}#tension-track{flex:1;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}#tension-fill{display:block;height:100%;width:0;background:#57d9a3;border-radius:3px;transition:width .12s linear}#tension-gauge.caution #tension-fill{background:#ffb84d}#tension-gauge.danger #tension-fill{background:#ff5147;animation:tension-blink .45s steps(2,start) infinite}@keyframes tension-blink{50%{opacity:.2}}';document.head.append(tensionStyle);
+ const tensionStyle=document.createElement('style');tensionStyle.textContent='#tension-gauge{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:10px;line-height:1;color:#cfe8ef}#tension-gauge[hidden]{display:none}#tension-track{flex:1;height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}#tension-fill{display:block;height:100%;width:0;background:#57d9a3;border-radius:3px;transition:none}#tension-gauge.caution #tension-fill{background:#ffb84d}#tension-gauge.danger #tension-fill{background:#ff5147;animation:tension-blink .45s steps(2,start) infinite}@keyframes tension-blink{50%{opacity:.55}}';document.head.append(tensionStyle);
  const tensionGauge=document.createElement('div');tensionGauge.id='tension-gauge';tensionGauge.hidden=true;tensionGauge.innerHTML='<span id="tension-label"></span><div id="tension-track"><i id="tension-fill"></i></div>';stats.append(tensionGauge);
- const tensionLabel=tensionGauge.querySelector('#tension-label'),tensionFill=tensionGauge.querySelector('#tension-fill');let tensionWarnAt=0;
+ const tensionLabel=tensionGauge.querySelector('#tension-label'),tensionFill=tensionGauge.querySelector('#tension-fill');let tensionWarnAt=0,tensionPeak=0,tensionPeakAt=0;
  button.onclick=()=>{if(Barge.connect(s,currentStage())){button.hidden=true;}};
  function gauge(parent,i){let g=parent.querySelector('.rpm-gauge');if(!g){g=document.createElement('div');g.className='rpm-gauge';g.innerHTML='<span>RPM <strong>500</strong></span><div class="rpm-track"><i></i></div><small>500　　1100　　1800</small>';parent.prepend(g);}const rpm=Math.round(s.rpm?.[i]??500);g.querySelector('strong').textContent=rpm;g.querySelector('i').style.width=Math.max(0,(rpm-500)/1300*100)+'%';g.setAttribute('aria-label',(i===0?'Port':'Starboard')+' engine '+rpm+' RPM');}
  function frame(){if(Physics.isAsd(s.vesselType))touch.querySelectorAll('.lever-station').forEach(gauge);else conventionalTouch.querySelectorAll('.engine-column').forEach(gauge);
  const l=currentStage(),b=Barge.ensure(s,l),en=I18n.language==='en';button.hidden=statusLine.hidden=!b;if(!b)tensionGauge.hidden=true;if(b){const info=Barge.status(s,l),mode=b.mode==='side'?(en?'Alongside':'측면계류'):(en?'Stern tow':'선미 예인');button.hidden=b.connected||paused;button.disabled=b.connected||!info.ready||paused;button.textContent=b.connected?(en?'Connected':'연결 완료'):(en?'Connect':'연결');
  statusLine.textContent=b.connected?mode+' · '+(en?'Barge ':'바지선 ')+(Math.hypot(b.vx,b.vy)*1.94384).toFixed(1)+' kn':mode+' · '+Math.round(info.distance)+'m · '+(info.speed>1?(en?'Slow to ≤1kn':'1노트 이하로 감속'):info.angle>Math.PI/6?(en?'Align parallel':'선수 방향을 30° 이내로 정렬'):info.distance>7?(en?'Approach pickup mark':'흰 원 중심에서 7 m 이내로 접근'):(en?'Press Connect':'연결 버튼을 누르세요'));
- const showGauge=b.connected&&b.mode==='stern';tensionGauge.hidden=!showGauge;
+ const brokenHold=b.ropeBroken&&b.mode==='stern'&&Date.now()-(b.ropeBrokenAt||0)<5000;
+ const showGauge=(b.connected||brokenHold)&&b.mode==='stern';tensionGauge.hidden=!showGauge;
  if(showGauge){const label={ko:'장력',en:'Tension',ja:'張力',zh:'张力',id:'Tegangan'}[I18n.language]||'Tension';if(tensionLabel.textContent!==label)tensionLabel.textContent=label;
-  tensionFill.style.width=Math.min(100,b.tension/300*100)+'%';
-  tensionGauge.classList.toggle('danger',b.tension>=210);tensionGauge.classList.toggle('caution',b.tension>=150&&b.tension<210);
-  if(b.tension>=210&&Date.now()-tensionWarnAt>1200){tensionWarnAt=Date.now();try{navigator.vibrate?.(60)}catch{}}}
+  const now=Date.now(),rise=b.tensionRise||0;
+  if(b.tension>=tensionPeak){tensionPeak=b.tension;tensionPeakAt=now;}
+  const held=Math.max(b.tension,tensionPeak-Math.max(0,now-tensionPeakAt-1200)*.05);
+  const danger=brokenHold||b.tension>=190||rise>=35;
+  tensionFill.style.width=(brokenHold?100:Math.min(100,held/275*100))+'%';
+  tensionGauge.classList.toggle('danger',danger);tensionGauge.classList.toggle('caution',!danger&&(b.tension>=130||rise>=20));
+  if(danger&&now-tensionWarnAt>1200){tensionWarnAt=now;try{navigator.vibrate?.(60)}catch{}}}
  const panels=[...(Physics.isAsd(s.vesselType)?touch:conventionalTouch).querySelectorAll('.station')].map(x=>x.getBoundingClientRect()).filter(r=>r.width>0);button.style.bottom=(innerWidth>innerHeight?Math.max(12,innerHeight-Math.min(...panels.map(p=>p.top))+5):Math.max(12,innerHeight-Math.min(...panels.map(p=>p.top))+8))+'px';}
  requestAnimationFrame(frame);}
  requestAnimationFrame(frame);
@@ -3409,7 +3415,7 @@ const barge=Barge.ensure(s,level);if(bargeModel&&barge){bargeModel.position.set(
  const sag=barge.mode==='side'?.24:1.35*Math.exp(-barge.tension/55);
  const slack=barge.mode==='side'?0:Math.exp(-barge.tension/40),sway=Math.sin(s.time*1.3)*.35*slack,dx=b.x-a.x,dy=b.y-a.y,span=Math.hypot(dx,dy)||1;
  for(let j=0;j<12;j++)for(const t of [j/12,(j+1)/12]){const cat=1-(Math.cosh(2*(2*t-1))-1)/(Math.cosh(2)-1),lat=sway*Math.sin(Math.PI*t);coords.push(a.x+dx*t-dy/span*lat,Math.max(.12,1.45-sag*cat),a.y+dy*t+dx/span*lat)}
- }bargeLines.geometry.attributes.position.array.fill(0);bargeLines.geometry.attributes.position.array.set(coords);bargeLines.geometry.attributes.position.needsUpdate=true;bargeLines.geometry.setDrawRange(0,coords.length/3);bargeLines.visible=ropes.length>0;if(bargeRopeTube){bargeRopeTube.visible=ropes.length>0;const tc=barge.mode!=='stern'?0xe8c482:barge.tension>=210?0xff5147:barge.tension>=150?0xffb84d:0xe8c482;bargeRopeTube.material.color.setHex(tc);bargeLines.material.color.setHex(tc);}}sun.position.set(s.x-80,150,s.y-70);sun.target.position.set(s.x,3,s.y);const motion=Ocean.begin(level,barge);
+ }bargeLines.geometry.attributes.position.array.fill(0);bargeLines.geometry.attributes.position.array.set(coords);bargeLines.geometry.attributes.position.needsUpdate=true;bargeLines.geometry.setDrawRange(0,coords.length/3);bargeLines.visible=ropes.length>0;if(bargeRopeTube){bargeRopeTube.visible=ropes.length>0;const tc=barge.mode!=='stern'?0xe8c482:barge.tension>=190||(barge.tensionRise||0)>=35?0xff5147:barge.tension>=130||(barge.tensionRise||0)>=20?0xffb84d:0xe8c482;bargeRopeTube.material.color.setHex(tc);bargeLines.material.color.setHex(tc);}}sun.position.set(s.x-80,150,s.y-70);sun.target.position.set(s.x,3,s.y);const motion=Ocean.begin(level,barge);
 
 
 
