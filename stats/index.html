@@ -555,9 +555,9 @@
       </div>
     </div>
     <div class="hero-actions">
-      <a class="hero-link" href="https://nogadamaster.github.io/tug-master/indonesia426/" target="_blank" rel="noopener">
+      <a class="hero-link" id="hero-link" href="https://nogadamaster.github.io/tug-master/indonesia426/" target="_blank" rel="noopener">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-link"></use></svg>
-        Mainkan Demo Indonesia
+        <span id="hero-link-label">Mainkan Demo Indonesia</span>
       </a>
     </div>
   </section>
@@ -720,6 +720,15 @@
     });
     var el = document.getElementById("page-title");
     if (el) el.textContent = ver === "471" ? "Statistik 4.7.1" : (ver === "470" ? "Statistik 4.7.0" : (ver === "all" ? "Statistik Gabungan" : "Statistik 4.2.6"));
+    var link = document.getElementById("hero-link");
+    var lab = document.getElementById("hero-link-label");
+    var DEMOS = {
+      "426": ["https://nogadamaster.github.io/tug-master/indonesia426/", "Mainkan Demo 4.2.6"],
+      "470": ["https://nogadamaster.github.io/tug-master/tester470id/", "Mainkan Demo 4.7.0"],
+      "471": ["https://nogadamaster.github.io/tug-master/tester471id/", "Mainkan Demo 4.7.1"],
+      "all": ["https://nogadamaster.github.io/tug-master/tester471id/", "Mainkan Demo 4.7.1"]
+    };
+    if (link && DEMOS[ver]) { link.setAttribute("href", DEMOS[ver][0]); if (lab) lab.textContent = DEMOS[ver][1]; }
     renderStats(ver === "471" ? DATA_471 : (ver === "470" ? DATA_470 : (ver === "all" ? mergeMany([DATA_426, DATA_470, DATA_471]) : DATA_426)));
   }
 
