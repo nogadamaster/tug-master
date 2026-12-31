@@ -742,4 +742,4 @@ module.exports = { create, findLine, toggle, endPoints, interact, towForces, ste
   point, contact, alongside, touching, withinPickupSpeed, occupied, bow, stern, ends, lineSlot, winch, fittings, packRig, unpackRig };
 
 return module.exports;})();
-window.CoopScenarioData={...scenes,objectives,physics};})();
+window.CoopScenarioData={...scenes,stages:scenes.stages.filter(stage=>[1, 3, 5].includes(stage.id)),objectives,physics};})();

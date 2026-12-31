@@ -10,7 +10,8 @@
   };
   const t = TugNavigation.select;
   const local = value => value[I18n.language] || value.en;
-  const get = id => stages[id - 1]?.id === id ? stages[id - 1] : null;
+  const get = id => stages.find(stage => stage.id === id) || null;
+  const next = id => stages[stages.findIndex(stage => stage.id === id) + 1];
   const actions = ['connect', 'release', 'heave', 'pay'];
   const minLength = 5, maxLength = 65;
   const fields = (row, keys) => keys.map(key => Math.round(row[key] * 1000) / 1000);
@@ -319,7 +320,7 @@
       : t('협동 미션 실패', 'Co-op mission failed', '協力ミッション失敗', '合作任务失败', 'Misi bersama gagal');
     $('result-description').textContent = state.reason ? t(...reasons[state.reason]) : local(stage.title);
     $('retry-checkpoint').hidden = true;
-    $('next-stage').hidden = activeRun.role !== 'host' || state.status !== 'complete' || !get(stage.id + 1);
+    $('next-stage').hidden = activeRun.role !== 'host' || state.status !== 'complete' || !next(stage.id);
   }
 
   function queue() {
@@ -375,6 +376,6 @@
     return aft > 0 && aft - target.length / 2 < 45 && Math.abs(across) < target.width / 2;
   }
 
-  window.CoopMission = { stages, get, local, select, start, clear, request, receive, packet, tick, draw, drawChart, chartTarget, control, command, endInUse, brief, display, queue, goalLabel, towBehind,
+  window.CoopMission = { stages, get, next, local, select, start, clear, request, receive, packet, tick, draw, drawChart, chartTarget, control, command, endInUse, brief, display, queue, goalLabel, towBehind,
     id: () => activeRun?.stage.id || 0, level: () => activeRun?.level };
 })();

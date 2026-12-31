@@ -295,7 +295,7 @@
       if (!independent() || peerCleared()) normalNext.call(this);
       return;
     }
-    if (role === 'host' && gameStatus === 'cleared') startMission(CoopMission.id() + 1);
+    if (role === 'host' && gameStatus === 'cleared') startMission(CoopMission.next(CoopMission.id())?.id);
   };
 
   function startGuestStage(packet) {
