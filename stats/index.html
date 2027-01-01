@@ -485,8 +485,8 @@
   button.refresh-btn:disabled { opacity: 0.65; cursor: wait; }
   .ver-tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
     background: var(--card);
     border-radius: 14px;
     padding: 4px;
@@ -494,15 +494,21 @@
   .ver-tab {
     appearance: none;
     border: 0;
+    padding: 0 2px;
     background: transparent;
     color: var(--quiet);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     min-height: 40px;
+    white-space: nowrap;
     border-radius: 10px;
     cursor: pointer;
     transition: background 120ms ease-out, color 120ms ease-out;
+  }
+  @media (min-width: 480px) {
+    .ver-tabs { gap: 6px; }
+    .ver-tab { padding: 0 6px; font-size: 13px; }
   }
   .ver-tab[aria-pressed="true"] {
     background: var(--key);
@@ -527,6 +533,7 @@
     <button class="ver-tab" type="button" data-ver="426" aria-pressed="true">4.2.6</button>
     <button class="ver-tab" type="button" data-ver="470" aria-pressed="false">4.7.0</button>
     <button class="ver-tab" type="button" data-ver="471" aria-pressed="false">4.7.1</button>
+    <button class="ver-tab" type="button" data-ver="472" aria-pressed="false">4.7.2</button>
     <button class="ver-tab" type="button" data-ver="all" aria-pressed="false">Gabungan</button>
   </div>
 
@@ -659,6 +666,7 @@
   var STATS_URL_426 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats";
   var STATS_URL_470 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats&version=tester470id";
   var STATS_URL_471 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats&version=tester471id";
+  var STATS_URL_472 = "https://script.google.com/macros/s/AKfycbzXJxyGzl6OYvTltjZaPQsDOi-3e8bkGyZcj430IKCZcLaRuiY8kUw3gsItexQVCOSx/exec?action=stats&version=tester472-b17id";
   function loadKey(k) {
     try { var raw = localStorage.getItem(k); if (raw) return JSON.parse(raw); } catch (_) {}
     return DEFAULT_DATA;
@@ -707,10 +715,11 @@
   var DATA_426 = loadKey("stats_data");
   var DATA_470 = loadKey("stats_data_470id");
   var DATA_471 = loadKey("stats_data_471id");
+  var DATA_472 = loadKey("stats_data_472b17id");
   var activeVer = "426";
   try {
     var sv = sessionStorage.getItem("pub_stats_ver");
-    if (sv === "426" || sv === "470" || sv === "471" || sv === "all") activeVer = sv;
+    if (sv === "426" || sv === "470" || sv === "471" || sv === "472" || sv === "all") activeVer = sv;
   } catch (_) {}
   function setVer(ver) {
     activeVer = ver;
@@ -719,17 +728,18 @@
       b.setAttribute("aria-pressed", b.getAttribute("data-ver") === ver ? "true" : "false");
     });
     var el = document.getElementById("page-title");
-    if (el) el.textContent = ver === "471" ? "Statistik 4.7.1" : (ver === "470" ? "Statistik 4.7.0" : (ver === "all" ? "Statistik Gabungan" : "Statistik 4.2.6"));
+    if (el) el.textContent = ver === "472" ? "Statistik 4.7.2" : (ver === "471" ? "Statistik 4.7.1" : (ver === "470" ? "Statistik 4.7.0" : (ver === "all" ? "Statistik Gabungan" : "Statistik 4.2.6")));
     var link = document.getElementById("hero-link");
     var lab = document.getElementById("hero-link-label");
     var DEMOS = {
       "426": ["https://nogadamaster.github.io/tug-master/indonesia426/", "Mainkan Demo 4.2.6"],
       "470": ["https://nogadamaster.github.io/tug-master/tester470id/", "Mainkan Demo 4.7.0"],
       "471": ["https://nogadamaster.github.io/tug-master/tester471id/", "Mainkan Demo 4.7.1"],
+      "472": ["https://nogadamaster.github.io/tug-master/tester472-b17id/", "Mainkan Demo 4.7.2"],
       "all": ["https://nogadamaster.github.io/tug-master/tester471id/", "Mainkan Demo 4.7.1"]
     };
     if (link && DEMOS[ver]) { link.setAttribute("href", DEMOS[ver][0]); if (lab) lab.textContent = DEMOS[ver][1]; }
-    renderStats(ver === "471" ? DATA_471 : (ver === "470" ? DATA_470 : (ver === "all" ? mergeMany([DATA_426, DATA_470, DATA_471]) : DATA_426)));
+    renderStats(ver === "472" ? DATA_472 : (ver === "471" ? DATA_471 : (ver === "470" ? DATA_470 : (ver === "all" ? mergeMany([DATA_426, DATA_470, DATA_471, DATA_472]) : DATA_426))));
   }
 
   function renderStats(d) {
@@ -991,15 +1001,17 @@
     Promise.all([
       fetch(STATS_URL_426 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
       fetch(STATS_URL_470 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-      fetch(STATS_URL_471 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      fetch(STATS_URL_471 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+      fetch(STATS_URL_472 + ts, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     ])
       .then(function (res) {
-        if (!res[0] || !res[0].ok || !res[1] || !res[1].ok || !res[2] || !res[2].ok) throw new Error("bad json");
-        DATA_426 = res[0]; DATA_470 = res[1]; DATA_471 = res[2];
+        if (!res[0] || !res[0].ok || !res[1] || !res[1].ok || !res[2] || !res[2].ok || !res[3] || !res[3].ok) throw new Error("bad json");
+        DATA_426 = res[0]; DATA_470 = res[1]; DATA_471 = res[2]; DATA_472 = res[3];
         try {
           localStorage.setItem("stats_data", JSON.stringify(DATA_426));
           localStorage.setItem("stats_data_470id", JSON.stringify(DATA_470));
           localStorage.setItem("stats_data_471id", JSON.stringify(DATA_471));
+          localStorage.setItem("stats_data_472b17id", JSON.stringify(DATA_472));
         } catch (e) {}
         setVer(activeVer);
       })
