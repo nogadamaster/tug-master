@@ -486,20 +486,21 @@
   .ver-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
+    gap: 3px;
     background: var(--card);
     border-radius: 14px;
-    padding: 4px;
+    padding: 3px;
   }
   .ver-tab {
     appearance: none;
     border: 0;
-    padding: 0 2px;
+    padding: 0;
     background: transparent;
     color: var(--quiet);
     font-family: inherit;
-    font-size: 12.5px;
+    font-size: clamp(9.5px, 3vw, 12.5px);
     font-weight: 600;
+    letter-spacing: -0.02em;
     min-height: 40px;
     white-space: nowrap;
     border-radius: 10px;
@@ -507,8 +508,8 @@
     transition: background 120ms ease-out, color 120ms ease-out;
   }
   @media (min-width: 480px) {
-    .ver-tabs { gap: 6px; }
-    .ver-tab { padding: 0 6px; font-size: 13px; }
+    .ver-tabs { gap: 6px; padding: 4px; }
+    .ver-tab { padding: 0 6px; font-size: 13px; letter-spacing: 0; }
   }
   .ver-tab[aria-pressed="true"] {
     background: var(--key);
